@@ -40,7 +40,7 @@ x-sentinel: &sentinel
 
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     container_name: visper-postgres
     restart: unless-stopped
     environment:
