@@ -263,6 +263,22 @@ func TestEnterChatWithoutKeyStaysOut(t *testing.T) {
 	}
 }
 
+// A rewrite that finished after its draft was sent or edited used to replace
+// whatever was in the input by then.
+func TestLateAIRewriteLeavesAChangedDraftAlone(t *testing.T) {
+	for now, want := range map[string]string{"draft": "rewritten", "": "", "another draft": "another draft"} {
+		m := newChatModel(t)
+		m.page = chatPage
+		m.state.chat.aiEnhancing = true
+		m.state.chat.messageInput.SetValue(now)
+		tm, _ := m.Update(aiRewriteResultMsg{draft: "draft", rewritten: "rewritten", session: m.state.chat.session})
+		c := tm.(model).state.chat
+		if got := c.messageInput.Value(); got != want || c.aiEnhancing {
+			t.Errorf("input %q became %q, want %q (still rewriting: %v)", now, got, want, c.aiEnhancing)
+		}
+	}
+}
+
 // A paste arrives as tea.PasteMsg, not a key press, and used to be dropped
 // while a dialog or the message search had focus.
 func TestPasteGoesToTheFocusedInput(t *testing.T) {

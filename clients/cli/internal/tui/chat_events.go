@@ -166,6 +166,11 @@ func (m model) chatEventUpdate(msg tea.Msg) (_ model, _ tea.Cmd, handled bool) {
 			m, cmd = m.toast(theme.ToneDanger, "AI rewrite failed. Your draft is unchanged.")
 			break
 		}
+		if m.state.chat.messageInput.Value() != msg.draft {
+			// Sent or edited in the meantime: leave what is there now alone.
+			m, cmd = m.toast(theme.ToneInfo, "AI rewrite dropped: the draft changed.")
+			break
+		}
 		m.state.chat.messageInput.SetValue(strfn.CleanLine(msg.rewritten))
 		m.state.chat.messageInput.CursorEnd()
 		m.state.chat.companion.mood = "fancy words ✧"

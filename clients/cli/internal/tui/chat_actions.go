@@ -33,6 +33,7 @@ const (
 // to another one.
 type (
 	aiRewriteResultMsg struct {
+		draft     string // what was rewritten
 		rewritten string
 		err       error
 		session   context.Context
@@ -194,7 +195,7 @@ func (m model) rewriteDraft() (model, tea.Cmd) {
 		if err != nil {
 			return aiRewriteResultMsg{err: err, session: session}
 		}
-		return aiRewriteResultMsg{rewritten: res.Enhanced, session: session}
+		return aiRewriteResultMsg{draft: content, rewritten: res.Enhanced, session: session}
 	})
 }
 
