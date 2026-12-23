@@ -1,14 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Visper icon">
   <title>Visper</title>
-  <defs>
-    <linearGradient id="visper-brand" x1="20" y1="22" x2="108" y2="106" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#A78BFA"/>
-      <stop offset="1" stop-color="#F472B6"/>
-    </linearGradient>
-  </defs>
+  <!-- A V whose right arm breaks into terminal rows and is gone: rooms that forget -->
   <rect width="128" height="128" rx="28" fill="#13111C"/>
-  <!-- A speech bubble holding a terminal prompt: whispers in the terminal -->
-  <path d="M42 22H86A22 22 0 0 1 108 44V66A22 22 0 0 1 86 88H58L36 106V88H42A22 22 0 0 1 20 66V44A22 22 0 0 1 42 22Z" fill="url(#visper-brand)"/>
-  <path d="M43 44L56 55L43 66" fill="none" stroke="#13111C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="64" y="59" width="22" height="8" rx="3" fill="#13111C"/>
+  <g transform="translate(17.9 17.9) scale(0.72)">
+    <path d="M10 22H41L64 74.3L69.4 62H100.4L81 106H47Z" fill="#A78BFA"/>
+    <path d="M78.2 42H109.2L103.9 54H72.9ZM83.9 29H114.9L112.3 35H81.3ZM87 22H118L116.9 24.5H85.9Z" fill="#F472B6"/>
+  </g>
 </svg>

@@ -40,25 +40,29 @@ def gradient_text(img, xy, text, fnt):
     img.paste(grad, mask=mask)
 
 
+# The logo's shapes, as in .github/assets/logo.svg.
+V_BODY = [(10, 22), (41, 22), (64, 74.3), (69.4, 62), (100.4, 62), (81, 106), (47, 106)]
+V_ROWS = [
+    [(78.2, 42), (109.2, 42), (103.9, 54), (72.9, 54)],
+    [(83.9, 29), (114.9, 29), (112.3, 35), (81.3, 35)],
+    [(87, 22), (118, 22), (116.9, 24.5), (85.9, 24.5)],
+]
+
+
 def logo(size):
-    s = size / 128
-    img = Image.new("RGBA", (size, size))
+    big = size * 8  # drawn large and scaled down, for smooth edges
+    s = big / 128
+    img = Image.new("RGBA", (big, big))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, size - 1, size - 1), radius=28 * s, fill=BG)
-    bubble = Image.new("L", (size, size))
-    bd = ImageDraw.Draw(bubble)
-    bd.rounded_rectangle((20 * s, 22 * s, 108 * s, 88 * s), radius=22 * s, fill=255)
-    bd.polygon([(36 * s, 80 * s), (58 * s, 88 * s), (36 * s, 106 * s)], fill=255)
-    grad = Image.new("RGBA", (size, size))
-    gd = ImageDraw.Draw(grad)
-    for i in range(size * 2):
-        t = i / (size * 2)
-        gd.line((i, 0, 0, i), fill=tuple(round(a + (b - a) * t) for a, b in zip(LAV, PINK)))
-    img.paste(grad, mask=bubble)
-    d.line([(43 * s, 44 * s), (56 * s, 55 * s), (43 * s, 66 * s)], fill=BG,
-           width=round(8 * s), joint="curve")
-    d.rounded_rectangle((64 * s, 59 * s, 86 * s, 67 * s), radius=3 * s, fill=BG)
-    return img
+    d.rounded_rectangle((0, 0, big - 1, big - 1), radius=28 * s, fill=BG)
+
+    def place(points):  # the mark at 72% in the middle of the tile
+        return [((64 + (x - 64) * 0.72) * s, (64 + (y - 64) * 0.72) * s) for x, y in points]
+
+    d.polygon(place(V_BODY), fill=LAV)
+    for row in V_ROWS:
+        d.polygon(place(row), fill=PINK)
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def main():
