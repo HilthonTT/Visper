@@ -78,10 +78,13 @@ func (m model) newRoomView(height int) string {
 	lead := m.theme.TextBody().Width(width).Render("A private room for you and whoever you invite. Share the code, chat, and it's gone.")
 
 	check := m.theme.TextSuccess().Render("✓ ")
+	feature := func(text string) string {
+		return lipgloss.JoinHorizontal(lipgloss.Top, check, m.theme.TextBody().Width(width-2).Render(text))
+	}
 	features := lipgloss.JoinVertical(lipgloss.Left,
-		check+m.theme.TextBody().Render("Encrypted on your device; the server sees ciphertext"),
-		check+m.theme.TextBody().Render("No account, email or phone number"),
-		check+m.theme.TextBody().Render("Disappears after 24 hours"),
+		feature("Encrypted on your device; the server sees ciphertext"),
+		feature("No account, email or phone number"),
+		feature("Disappears after 24 hours"),
 	)
 
 	action := m.button("Create room", "↵", true, theme.ToneInfo)
@@ -89,10 +92,16 @@ func (m model) newRoomView(height int) string {
 		action = m.spinner() + " " + m.theme.TextBrand().Render("Creating your room…")
 	}
 
-	parts := []string{title, "", lead, "", features, "", action}
+	ending := []string{"", action}
 	if s.error != "" {
-		parts = append(parts, "", m.theme.TextError().Width(width).Render("✕ "+s.error))
+		ending = append(ending, "", m.theme.TextError().Width(width).Render("✕ "+s.error))
 	}
 
-	return m.pageContent(height, m.theme.Base().Width(width).Render(lipgloss.JoinVertical(lipgloss.Left, parts...)))
+	// The button and the error matter most: on short terminals the text above
+	// them goes first.
+	return m.pageContent(height, firstFitting(height,
+		m.pageColumn(width, append([]string{title, "", lead, "", features}, ending...)...),
+		m.pageColumn(width, append([]string{title, "", lead}, ending...)...),
+		m.pageColumn(width, append([]string{title}, ending...)...),
+	))
 }

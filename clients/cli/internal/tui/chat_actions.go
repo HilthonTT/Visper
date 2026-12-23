@@ -74,11 +74,13 @@ func (m model) roomRequest(action string, fn func(ctx context.Context, client *a
 }
 
 // messageLength returns the draft's length and the limit it is measured
-// against (bytes for encrypted rooms, characters otherwise).
+// against: bytes for encrypted rooms, without the envelope around the text,
+// characters otherwise.
 func (m model) messageLength() (int, int) {
 	v := m.state.chat.messageInput.Value()
 	if rc := m.state.chat.crypto; rc != nil {
-		return rc.SealedSize("", v, ""), maxEncryptedMessageBytes
+		envelope := rc.SealedSize("", "", "")
+		return rc.SealedSize("", v, "") - envelope, maxEncryptedMessageBytes - envelope
 	}
 	return len([]rune(v)), maxMessageLen
 }

@@ -162,7 +162,7 @@ func (m model) joinFromInvite(invite roomInviteMsg) tea.Cmd {
 		key, err := deviceKey.OpenRoomKey(invite.sealedKey)
 		if err != nil {
 			log.Printf("Failed to open the invite's room key: %v", err)
-			return visibleError{message: "Couldn't unlock this invite. Send it again with the device code from this terminal's settings page (it changes every time Visper starts)."}
+			return visibleError{message: "Couldn't unlock this invite. Send it again with the device code from this terminal's settings page."}
 		}
 		room, err := client.Room.JoinByCodeWithToken(ctx, apisdk.JoinByCodeWithTokenParams{
 			JoinCode:    invite.joinCode,

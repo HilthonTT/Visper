@@ -29,6 +29,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case roomJoinedMsg:
+		// Whether or not the room opens, the request is over: the pages
+		// ignore keys while it runs.
+		m.state.newRoom.creating = false
+		m.state.joinRoom.joining = false
 		return m.enterChat(msg.room, msg.roomKey)
 	case roomReopenedMsg:
 		m.state.joinRoom.joining = false
@@ -47,6 +51,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		log.Println("Cleanup completed")
 		return m, nil
 	case visibleError:
+		if m.page == chatPage {
+			// The chat has no error banner, so it would only swallow an esc.
+			return m.toast(theme.ToneDanger, msg.message)
+		}
 		msg.message = strfn.CleanText(msg.message) // often a server error
 		m.error = &msg
 	case tea.WindowSizeMsg:

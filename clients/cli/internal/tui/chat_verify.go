@@ -30,7 +30,7 @@ func (m model) openVerifyKeyDialog() (model, tea.Cmd) {
 	mine := rc.MyFingerprint()
 	if m.isCurrentUser(selected.ID) {
 		return m.alert(theme.ToneInfo, "Your key",
-			mine+"\n\nRead this out when someone verifies you. It changes every time you start visper."), nil
+			mine+"\n\nRead this out when someone verifies you."), nil
 	}
 
 	theirs := rc.Fingerprint(selected.ID)

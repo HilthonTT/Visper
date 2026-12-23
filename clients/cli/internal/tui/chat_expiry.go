@@ -75,7 +75,7 @@ func (m model) expiryTickUpdate(msg expiryTickMsg) (model, tea.Cmd) {
 	if msg.remaining <= expiryWarning && !e.warned {
 		e.warned = true
 		m.state.chat.companion.mood = "hurry, time's almost up!"
-		m, cmd := m.toast(theme.ToneWarning, "This room expires in 5 minutes. Messages will be lost.")
+		m, cmd := m.toast(theme.ToneWarning, "This room expires in "+e.remaining+". Messages will be lost.")
 		return m, tea.Batch(cmd, m.startExpirationCountdown())
 	}
 	return m, m.startExpirationCountdown()

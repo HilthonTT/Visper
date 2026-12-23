@@ -77,6 +77,22 @@ func (m model) pageContent(height int, content string) string {
 	return lipgloss.Place(m.widthContainer, height, lipgloss.Center, lipgloss.Center, content)
 }
 
+// pageColumn stacks the parts of a page in a column of the given width.
+func (m model) pageColumn(width int, parts ...string) string {
+	return m.theme.Base().Width(width).Render(lipgloss.JoinVertical(lipgloss.Left, parts...))
+}
+
+// firstFitting returns the first of the layouts, given from roomy to compact,
+// that is at most height lines tall, or the last one if none is.
+func firstFitting(height int, layouts ...string) string {
+	for _, l := range layouts {
+		if lipgloss.Height(l) <= height {
+			return l
+		}
+	}
+	return layouts[len(layouts)-1]
+}
+
 // overlay draws fg centred on top of bg, with a one-cell clear margin so the
 // page behind doesn't butt up against its border.
 func (m model) overlay(fg, bg string) string {

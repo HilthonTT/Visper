@@ -3,6 +3,7 @@ package tui
 import (
 	"errors"
 	"log"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -96,7 +97,7 @@ func (m model) joinRoomUpdate(msg tea.Msg) (model, tea.Cmd) {
 			return m.joinRoom()
 		}
 	case joinRoomFailedMsg:
-		s.error = "No room matches that invite code. It may have expired, or the code changed."
+		s.error = joinErrorText(msg.err)
 		s.joining = false
 		return m, nil
 	case roomReopenFailedMsg:
@@ -121,6 +122,21 @@ func (m model) joinRoomUpdate(msg tea.Msg) (model, tea.Cmd) {
 		s.cursor = -1 // typing goes back to the invite code
 	}
 	return m, cmd
+}
+
+// joinErrorText explains a failed join: only an answer from the API says
+// something about the code.
+func joinErrorText(err error) string {
+	apiErr, ok := errors.AsType[*apisdk.Error](err)
+	switch {
+	case !ok:
+		return "Couldn't reach the server to join that room. Try again in a moment."
+	case apiErr.StatusCode == http.StatusTooManyRequests:
+		return "Too many attempts. Wait a moment, then try again."
+	case apiErr.StatusCode >= http.StatusInternalServerError:
+		return "The server couldn't open that room. Try again in a moment."
+	}
+	return "No room matches that invite code. It may have expired, or the code changed."
 }
 
 func (m model) joinRoom() (model, tea.Cmd) {
@@ -181,16 +197,31 @@ func (m model) joinRoomView(height int) string {
 		status = m.theme.TextSubtle().Render("press enter to join")
 	}
 
-	parts := []string{title, "", lead, "", field, status}
-	if len(s.rooms) > 0 {
-		parts = append(parts, "", m.theme.TextSecondary().Bold(true).Render("Your rooms"),
-			m.theme.TextSubtle().Width(width).Render("Rooms you're still in. Reopen one without an invite: ↑↓ then enter."))
-		for i, r := range s.rooms {
-			parts = append(parts, m.rememberedRoomRow(r, i == s.cursor, width))
-		}
+	full := []string{title, "", lead, "", field, status}
+	noLead := []string{title, "", field, status}
+	if len(s.rooms) == 0 {
+		return m.pageContent(height, firstFitting(height, m.pageColumn(width, full...), m.pageColumn(width, noLead...)))
 	}
-	content := lipgloss.JoinVertical(lipgloss.Left, parts...)
-	return m.pageContent(height, m.theme.Base().Width(width).Render(content))
+
+	roomsTitle := m.theme.TextSecondary().Bold(true).Render("Your rooms")
+	roomsLead := m.theme.TextSubtle().Width(width).Render("Rooms you're still in. Reopen one without an invite: ↑↓ then enter.")
+	rows := make([]string, len(s.rooms))
+	for i, r := range s.rooms {
+		rows[i] = m.rememberedRoomRow(r, i == s.cursor, width)
+	}
+
+	// On short terminals the explanations go first, then all rooms but the
+	// ones around the highlighted one.
+	layouts := []string{
+		m.pageColumn(width, slices.Concat(full, []string{"", roomsTitle, roomsLead}, rows)...),
+		m.pageColumn(width, slices.Concat(full, []string{"", roomsTitle}, rows)...),
+		m.pageColumn(width, slices.Concat(noLead, []string{"", roomsTitle}, rows)...),
+	}
+	for n := len(rows) - 1; n > 0; n-- {
+		start := min(max(s.cursor-n+1, 0), len(rows)-n)
+		layouts = append(layouts, m.pageColumn(width, slices.Concat([]string{field, status}, rows[start:start+n])...))
+	}
+	return m.pageContent(height, firstFitting(height, layouts...))
 }
 
 // rememberedRoomRow is one remembered room: its join code, who owns it and
@@ -213,7 +244,7 @@ func (m model) rememberedRoomRow(r settings.StoredRoom, selected bool, width int
 	}
 	row := spread(width-2, m.theme.TextAccent().Bold(true).Render(left), m.theme.TextSubtle().Render(truncate(meta, max(width-14, 8))))
 	if selected {
-		return m.theme.TextSecondary().Bold(true).Render("▌ ") + m.theme.Base().Background(m.theme.Surface()).Render(row)
+		return m.theme.TextSecondary().Bold(true).Render("▌ ") + m.highlightRow(row, width-2)
 	}
 	return "  " + row
 }

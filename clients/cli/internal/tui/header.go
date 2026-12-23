@@ -105,14 +105,7 @@ func (m model) headerView() string {
 // tabVisible reports whether a page gets a tab at the current size. On narrow
 // terminals only the active tab is shown; the rest stay one key away.
 func (m model) tabVisible(p page) bool {
-	switch m.size {
-	case small:
-		return p == m.page
-	case medium:
-		return p == m.page || p == newRoomPage || p == joinRoomPage
-	default:
-		return true
-	}
+	return m.size != small || p == m.page
 }
 
 func (m model) tabView(t tab, active bool) string {

@@ -92,10 +92,12 @@ func (m model) syncChatLayout() model {
 
 // relayoutChat resizes everything that depends on the window size.
 func (m model) relayoutChat() model {
+	// Asked before resizing: a lower viewport is no longer at the end.
+	atBottom := m.state.chat.viewport.AtBottom()
 	m = m.syncChatLayout()
 	m = m.rerenderImagePreviews()
 	m = m.withCompanionImage()
-	return m.refreshMessages()
+	return m.refreshMessagesAt(atBottom)
 }
 
 // ---------------------------------------------------------------------------
@@ -234,7 +236,7 @@ func (m model) membersPanelView(width, height int) string {
 		row := dot + " " + name + badges
 
 		if s.searching && i == s.cursor {
-			row = m.theme.Base().Background(m.theme.Surface()).Width(inner).Render(row)
+			row = m.highlightRow(row, inner)
 		}
 		lines = append(lines, row)
 		rows++
@@ -245,10 +247,9 @@ func (m model) membersPanelView(width, height int) string {
 
 	var hints []keyHint
 	switch {
-	case s.searching && c.isRoomOwner:
-		hints = []keyHint{{"enter", "kick"}, {"ctrl+k", "keys"}, {"esc", "close"}}
 	case s.searching:
-		hints = []keyHint{{"ctrl+k", "keys"}, {"esc", "close"}}
+		// The status line has room for the rest.
+		hints = []keyHint{{"esc", "close"}}
 	default:
 		hints = []keyHint{{"ctrl+s", "search"}}
 	}
@@ -339,7 +340,11 @@ func (m model) chatStatusLine(width int) string {
 		found := m.theme.TextBody().Render(c.social.search.status()) + " "
 		return mode("FIND") + found + m.keyHints([]keyHint{{"↑↓", "older/newer"}, {"esc", "close"}}, width-7-lipgloss.Width(found))
 	case c.members.searching:
-		return mode("SEARCH") + m.keyHints([]keyHint{{"↑↓", "select"}, {"esc", "close"}}, width-9)
+		hints := []keyHint{{"↑↓", "select"}, {"ctrl+k", "keys"}}
+		if c.isRoomOwner {
+			hints = append(hints, keyHint{"enter", "kick"})
+		}
+		return mode("SEARCH") + m.keyHints(append(hints, keyHint{"esc", "close"}), width-9)
 	case c.uploading:
 		return m.spinner() + " " + m.theme.TextBrand().Render("Uploading image…")
 	case c.aiEnhancing:

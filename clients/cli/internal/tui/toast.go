@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -30,6 +31,9 @@ func (m model) toast(tone theme.Tone, text string) (model, tea.Cmd) {
 	return m, tea.Tick(toastDuration, func(time.Time) tea.Msg { return toastExpiredMsg{id: id} })
 }
 
+// toastMaxLines bounds how much of the page a long toast covers.
+const toastMaxLines = 3
+
 func (m model) toastView(maxWidth int) string {
 	t := m.state.toast
 	if t.text == "" {
@@ -37,12 +41,18 @@ func (m model) toastView(maxWidth int) string {
 	}
 	c := m.theme.ToneColor(t.tone)
 	icon := m.theme.Base().Foreground(c).Bold(true).Render(theme.ToneIcon(t.tone))
-	text := m.theme.TextAccent().Render(ansi.Truncate(t.text, max(maxWidth-8, 4), "…"))
+	width := max(maxWidth-8, 4)
+	lines := strings.Split(ansi.Wrap(t.text, width, ""), "\n")
+	if len(lines) > toastMaxLines {
+		lines = lines[:toastMaxLines]
+		lines[toastMaxLines-1] = ansi.Truncate(lines[toastMaxLines-1], width-1, "") + "…"
+	}
+	text := m.theme.TextAccent().Render(strings.Join(lines, "\n"))
 	return m.theme.Base().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(c).
 		Padding(0, 1).
-		Render(icon + " " + text)
+		Render(lipgloss.JoinHorizontal(lipgloss.Top, icon+" ", text))
 }
 
 // withToastAt places the toast, if any, with its right edge at column right

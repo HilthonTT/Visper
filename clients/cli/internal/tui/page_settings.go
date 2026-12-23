@@ -83,8 +83,8 @@ func (m model) chooseCompanion(c companion) (model, tea.Cmd) {
 }
 
 // deviceCode is what the web client's Join page asks for: this terminal's
-// user ID and the public key the room key is sealed to. Both change on every
-// start (and the user ID may change when a room is joined).
+// user ID and the public key the room key is sealed to. Both are kept across
+// runs, unless the identity can't be stored (see identity.go).
 func (m model) deviceCode() string {
 	if m.deviceKey == nil || m.userID == "" {
 		return ""
@@ -144,15 +144,28 @@ func (m model) settingsView(height int) string {
 		options = append(options, m.companionOptionView(c, i == m.state.settings.cursor, listWidth))
 	}
 
-	content := lipgloss.JoinVertical(lipgloss.Left, title, lead, "", strings.Join(options, "\n"))
-	if code := m.deviceCode(); code != "" {
-		content = lipgloss.JoinVertical(lipgloss.Left, content, "",
-			m.theme.TextAccent().Bold(true).Render("Device code"),
-			m.theme.TextBody().Width(listWidth).Render("Paste it into the web client's Join page to send invites here. The room key is sealed to this terminal, so the server can't read it."),
-			m.theme.TextSecondary().Width(listWidth).Render(code),
-			m.theme.TextSubtle().Render("c copy · changes every time Visper starts"),
-		)
+	rows := make([]string, 0, len(m.companions))
+	for i, c := range m.companions {
+		rows = append(rows, m.companionRowView(c, i == m.state.settings.cursor, listWidth))
 	}
+
+	roomy := []string{title, lead, "", strings.Join(options, "\n")}
+	medium := []string{title, strings.Join(options, "\n")}
+	compact := []string{title, strings.Join(rows, "\n")}
+	if code := m.deviceCode(); code != "" {
+		codeTitle := m.theme.TextAccent().Bold(true).Render("Device code")
+		codeLead := m.theme.TextBody().Width(listWidth).Render("Paste it into the web client's Join page to send invites here. The room key is sealed to this terminal, so the server can't read it.")
+		codeText := m.theme.TextSecondary().Width(listWidth).Render(code)
+		hint := m.theme.TextSubtle().Width(listWidth).Render(m.deviceCodeHint())
+		roomy = append(roomy, "", codeTitle, codeLead, codeText, hint)
+		medium = append(medium, "", codeTitle, codeText, hint)
+		compact = append(compact, "", codeTitle, codeText, hint)
+	}
+	content := firstFitting(height,
+		lipgloss.JoinVertical(lipgloss.Left, roomy...),
+		lipgloss.JoinVertical(lipgloss.Left, medium...),
+		lipgloss.JoinVertical(lipgloss.Left, compact...),
+	)
 	if m.state.settings.preview != "" {
 		preview := m.theme.Base().
 			Border(lipgloss.RoundedBorder()).
@@ -162,6 +175,27 @@ func (m model) settingsView(height int) string {
 	}
 
 	return m.pageContent(height, content)
+}
+
+// deviceCodeHint says how to copy the device code and how long it lasts.
+func (m model) deviceCodeHint() string {
+	if m.identityStore == nil {
+		return "c copy · changes every time Visper starts"
+	}
+	return "c copy · stays the same on this computer"
+}
+
+// companionRowView is a companion on one line, for short terminals.
+func (m model) companionRowView(c companion, focused bool, width int) string {
+	radio := m.theme.TextSubtle().Render("○")
+	if c.ID == m.state.settings.selectedID {
+		radio = m.theme.TextSecondary().Render("●")
+	}
+	row := radio + " " + m.theme.TextAccent().Render(c.Title)
+	if focused {
+		return m.theme.TextBrand().Bold(true).Render("▌ ") + m.highlightRow(row, width-2)
+	}
+	return "  " + row
 }
 
 func (m model) companionOptionView(c companion, focused bool, width int) string {

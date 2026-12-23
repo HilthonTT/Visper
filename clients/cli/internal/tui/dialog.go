@@ -311,22 +311,26 @@ func (m model) qrCodeDialogView() string {
 		pill = pill.Width(width - 6) // wrap rather than cut the code
 	}
 	code := pill.Render(d.content)
-	parts := []string{
-		m.theme.TextAccent().Bold(true).Render(d.title),
-		m.theme.TextSubtle().Render("scan to join, or share the invite code"),
-		"",
-		d.qrCode,
-		"",
-		code,
-		"",
-		m.theme.TextSubtle().Render("c copy invite code · any other key to close"),
+	para := m.theme.TextSubtle().Width(width - 6).Align(lipgloss.Center)
+	frame := func(parts ...string) string {
+		return m.theme.Base().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(m.theme.Brand()).
+			Padding(1, 2).
+			Width(width).
+			Align(lipgloss.Center).
+			Render(lipgloss.JoinVertical(lipgloss.Center, parts...))
 	}
+	title := m.theme.TextAccent().Bold(true).Render(d.title)
+	closing := para.Render("c copy invite code · any other key to close")
 
-	return m.theme.Base().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(m.theme.Brand()).
-		Padding(1, 2).
-		Width(width).
-		Align(lipgloss.Center).
-		Render(lipgloss.JoinVertical(lipgloss.Center, parts...))
+	if d.qrSize+6 <= width {
+		view := frame(title, para.Render("scan to join, or share the invite code"), "",
+			strings.TrimRight(d.qrCode, "\n"), "", code, "", closing)
+		if lipgloss.Height(view) <= m.viewportHeight {
+			return view
+		}
+	}
+	// A QR code that is wrapped or cut can't be scanned: leave it out.
+	return frame(title, "", code, "", para.Render("Make the window bigger to see the QR code."), "", closing)
 }

@@ -197,6 +197,7 @@ func (m model) enterRoom(room *apisdk.RoomResponse, rc *apisdk.RoomCrypto) (mode
 	m = m.clearChat()
 
 	m = m.switchPage(chatPage)
+	m.error = nil // an earlier page's error, which the chat doesn't show
 	m.state.menu = menuState{}
 	// An invite that arrived while the room was being created or joined can
 	// no longer be accepted: its pending invite was just dropped with the

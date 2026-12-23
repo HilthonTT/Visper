@@ -217,25 +217,30 @@ func (m model) roomFilesView() string {
 	}
 
 	total := len(f.files)
-	start := max(f.cursor-filesListHeight/2, 0)
-	if start+filesListHeight > total {
-		start = max(0, total-filesListHeight)
+	// The list gives way on short terminals: 10 rows are taken by the rest.
+	listHeight := max(min(filesListHeight, m.viewportHeight-10), 1)
+	start := max(f.cursor-listHeight/2, 0)
+	if start+listHeight > total {
+		start = max(0, total-listHeight)
 	}
-	end := min(start+filesListHeight, total)
+	end := min(start+listHeight, total)
 	for i := start; i < end; i++ {
 		file := f.files[i]
-		meta := fmt.Sprintf("%s · %s · %s", strfn.FormatFileSize(file.Size), m.fileUploaderName(file), fileAge(file.CreatedAt))
+		meta := fmt.Sprintf("%s · %s · %s", strfn.FormatFileSize(file.Size), truncate(m.fileUploaderName(file), 16), fileAge(file.CreatedAt))
+		if inner < 56 {
+			meta = strfn.FormatFileSize(file.Size) + " · " + fileAge(file.CreatedAt)
+		}
 		nameWidth := max(inner-lipgloss.Width(meta)-4, 8)
 		name := truncate(m.fileDisplayName(file), nameWidth)
 		row := spread(inner-2, m.theme.TextAccent().Render(name), dim.Render(meta))
 		if i == f.cursor {
-			row = m.theme.TextSecondary().Bold(true).Render("▌ ") + m.theme.Base().Background(m.theme.Surface()).Render(row)
+			row = m.theme.TextSecondary().Bold(true).Render("▌ ") + m.highlightRow(row, inner-2)
 		} else {
-			row = "  " + row
+			row = "  " + truncate(row, inner-2)
 		}
 		lines = append(lines, row)
 	}
-	if total > filesListHeight {
+	if total > listHeight {
 		lines = append(lines, dim.Render(fmt.Sprintf("%d–%d of %d", start+1, end, total)))
 	}
 

@@ -97,9 +97,7 @@ func (m model) menuView() string {
 			line = k + " " + label
 		}
 		if i == m.state.menu.cursor {
-			rows = append(rows, m.theme.Base().Background(m.theme.Surface()).Width(inner).Render(
-				m.theme.TextBrand().Bold(true).Render("▌")+" "+line,
-			))
+			rows = append(rows, m.highlightRow(m.theme.TextBrand().Bold(true).Render("▌")+" "+line, inner))
 		} else {
 			rows = append(rows, m.theme.Base().Width(inner).Render("  "+line))
 		}

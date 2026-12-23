@@ -6,20 +6,22 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/hilthontt/visper/clients/cli/internal/strfn"
 )
 
 // The file explorer is the dialog that picks an image to share (ctrl+u).
 
 const (
-	feWidth       = 60
-	feHeight      = 22
-	feHeaderLines = 4 // title + path + separator + padding
-	feFooterLines = 3 // scroll indicator + separator + keybinds
+	feWidth      = 60
+	feListHeight = 15
+	// feChromeLines is the most lines around the list: border, title, path,
+	// two separators around the summary, error, scroll position, separator
+	// and key hints.
+	feChromeLines = 11
 )
 
 type fileExplorerEntry struct {
@@ -145,8 +147,8 @@ func homeDir() string {
 	return "/"
 }
 
-// fileSummary describes a file in one line: its name, size, modification time
-// and permissions, or the target of a symlink. It is "" if the file can't be
+// fileSummary describes a file in one line: its size and modification time (a
+// directory only has the latter), or the target of a symlink. It is "" if the file can't be
 // read.
 func fileSummary(path string) string {
 	info, err := os.Lstat(path)
@@ -158,30 +160,32 @@ func fileSummary(path string) string {
 		if err != nil {
 			return ""
 		}
-		return "Path: " + target
+		return "→ " + target
+	}
+	if info.IsDir() {
+		return "modified " + info.ModTime().Format("Jan 2, 2006 15:04")
 	}
 	return strings.Join([]string{
-		"Name: " + info.Name(),
-		"Size: " + strfn.FormatFileSize(info.Size()),
-		"Date Modified: " + info.ModTime().String(),
-		"Permissions: " + info.Mode().String(),
-	}, "  •  ")
+		strfn.FormatFileSize(info.Size()),
+		"modified " + info.ModTime().Format("Jan 2, 2006 15:04"),
+	}, " · ")
 }
 
 // truncateLeft keeps the end of s, so a long path still shows its last part.
 func truncateLeft(s string, width int) string {
-	if utf8.RuneCountInString(s) <= width {
+	w := lipgloss.Width(s)
+	if w <= width {
 		return s
 	}
-	runes := []rune(s)
-	return "…" + string(runes[len(runes)-(width-1):])
+	return ansi.TruncateLeft(s, w-width+1, "…")
 }
 
 func (m model) fileExplorerView() string {
 	fe := m.state.chat.fileExplorer
 	dim := m.theme.TextSubtle()
-	separator := dim.Render(strings.Repeat("─", feWidth-2))
-	textWidth := feWidth - 4
+	width := min(feWidth, max(m.viewportWidth-2, 28))
+	inner := width - 4 // border and padding
+	separator := m.rule(inner)
 
 	var sb strings.Builder
 	line := func(s string) {
@@ -190,8 +194,8 @@ func (m model) fileExplorerView() string {
 	}
 
 	// Header
-	line(m.theme.TextBrand().Render("  ◆  ") + m.theme.TextAccent().Bold(true).Render("Share an image"))
-	line(dim.Render("  " + truncateLeft(fe.dir, textWidth)))
+	line(m.theme.TextBrand().Render("◆  ") + m.theme.TextAccent().Bold(true).Render("Share an image"))
+	line(dim.Render(truncateLeft(fe.dir, inner)))
 	line(separator)
 
 	if len(fe.entries) > 0 {
@@ -201,17 +205,17 @@ func (m model) fileExplorerView() string {
 			path = filepath.Dir(fe.dir)
 		}
 		if summary := fileSummary(path); summary != "" {
-			line(dim.Render("  " + truncate(summary, textWidth)))
+			line(dim.Render(truncate(summary, inner)))
+			line(separator)
 		}
 	}
-	line(separator)
 
 	if fe.err != "" {
-		line(m.theme.TextError().Render("  ⚠  " + fe.err))
+		line(m.theme.TextError().Render(truncate("✕ "+fe.err, inner)))
 	}
 
 	// Entries, in a window that keeps the cursor centred.
-	listHeight := feHeight - feHeaderLines - feFooterLines
+	listHeight := max(min(feListHeight, m.viewportHeight-feChromeLines), 1)
 	total := len(fe.entries)
 	start := max(fe.cursor-listHeight/2, 0)
 	if start+listHeight > total {
@@ -220,41 +224,39 @@ func (m model) fileExplorerView() string {
 	end := min(start+listHeight, total)
 
 	if total == 0 {
-		line(dim.Render("  (no images or subdirectories found)"))
+		line(dim.Render("no images or folders here"))
 	}
 	for i := start; i < end; i++ {
-		row := m.fileExplorerEntryView(fe.entries[i])
+		row := m.fileExplorerEntryView(fe.entries[i], inner-2)
 		if i == fe.cursor {
-			row = m.theme.TextSecondary().Bold(true).Render("▌ ") + m.theme.Base().Background(m.theme.Surface()).Render(row)
+			row = m.theme.TextSecondary().Bold(true).Render("▌ ") + m.highlightRow(row, inner-2)
 		} else {
 			row = "  " + row
 		}
-		line("  " + row)
+		line(row)
 	}
 
 	if total > listHeight {
-		line(dim.Render(fmt.Sprintf("  %d–%d of %d", start+1, end, total)))
+		line(dim.Render(fmt.Sprintf("%d–%d of %d", start+1, end, total)))
 	}
 
 	line(separator)
-	sb.WriteString("  ")
-	sb.WriteString(m.keyHints([]keyHint{{"↑↓", "move"}, {"←→", "folders"}, {"enter", "send"}, {"~", "home"}, {"esc", "cancel"}}, feWidth-6))
+	sb.WriteString(m.keyHints([]keyHint{{"↑↓", "move"}, {"←→", "folders"}, {"enter", "send"}, {"~", "home"}, {"esc", "cancel"}}, inner))
 
 	return m.theme.Base().
-		Width(feWidth).
+		Width(width).
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(m.theme.Brand()).
 		Padding(0, 1).
 		Render(sb.String())
 }
 
-func (m model) fileExplorerEntryView(e fileExplorerEntry) string {
-	switch {
-	case e.name == "..":
-		return "⬆  " + m.theme.TextBrand().Bold(true).Render(e.name+"/")
-	case e.isDir:
-		return "📁 " + m.theme.TextBrand().Bold(true).Render(e.name+"/")
-	default:
-		return "🖼  " + m.theme.TextAccent().Render(e.name)
+// fileExplorerEntryView is an entry's row. The marks are one cell wide in
+// every terminal; emoji such as 🖼 are not, and shifted the border.
+func (m model) fileExplorerEntryView(e fileExplorerEntry, width int) string {
+	name := strfn.CleanLine(e.name)
+	if e.isDir {
+		return m.theme.TextSubtle().Render("▸ ") + m.theme.TextBrand().Bold(true).Render(truncate(name+"/", width-2))
 	}
+	return "  " + m.theme.TextAccent().Render(truncate(name, width-2))
 }

@@ -52,7 +52,10 @@ func (m model) animating() bool {
 	switch {
 	case m.page == splashPage && m.error == nil:
 		return true
-	case m.state.newRoom.creating, m.state.joinRoom.joining:
+	case m.page == newRoomPage && m.state.newRoom.creating,
+		m.page == joinRoomPage && m.state.joinRoom.joining:
+		// Only on their own page: a result that arrives on another one doesn't
+		// reach it, which would leave the fast ticker running.
 		return true
 	case m.state.chat.aiEnhancing, m.state.chat.uploading:
 		return true

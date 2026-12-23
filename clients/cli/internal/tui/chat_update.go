@@ -314,7 +314,7 @@ func (m model) editMessageDialogUpdate(msg tea.KeyPressMsg) (model, tea.Cmd) {
 		if text, ok := m.checkMessageLength(content, id); !ok {
 			return m.toast(theme.ToneWarning, text)
 		}
-		m = m.closeDialog()
+		m = m.closeDialog().exitEditMode() // back to typing, as after deleting
 		return m, m.updateMessage(id, content)
 	case "esc":
 		return m.closeDialog().exitEditMode(), nil

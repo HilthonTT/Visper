@@ -27,12 +27,23 @@ func (m model) messageContent(messageID string) string {
 // ---------------------------------------------------------------------------
 // Rendering
 
-// refreshMessages re-renders the message list into the viewport and, in edit
-// mode, scrolls so the selected message is visible.
+// refreshMessages re-renders the message list into the viewport. In edit mode
+// it scrolls so the selected message is visible; otherwise a list that was
+// scrolled to the end stays there, also when a reaction, a read receipt or an
+// edit makes it longer.
 func (m model) refreshMessages() model {
+	return m.refreshMessagesAt(m.state.chat.viewport.AtBottom())
+}
+
+// refreshMessagesAt is refreshMessages for a list that was (atBottom) or
+// wasn't scrolled to the end.
+func (m model) refreshMessagesAt(atBottom bool) model {
 	content, top, bottom := m.renderMessagesWithSelection()
 	vp := &m.state.chat.viewport
 	vp.SetContent(content)
+	if top < 0 && atBottom {
+		vp.GotoBottom()
+	}
 	if top >= 0 {
 		switch {
 		case top < vp.YOffset():
@@ -93,7 +104,7 @@ func (m model) renderMessagesWithSelection() (string, int, int) {
 
 		switch {
 		case !grouped:
-			if prev != nil {
+			if !newDay { // the date separator already leaves a line
 				lines = append(lines, "")
 			}
 			lines = append(lines, m.messageHeader(msg, isOwn, label))
@@ -192,13 +203,16 @@ func (m model) messageContentView(msg apisdk.MessageResponse, width int) string 
 }
 
 func (m model) emptyChatView(width, height int) string {
+	// Wrapped to the column: lines wider than it would push the text off
+	// centre and get cut.
+	para := lipgloss.NewStyle().Width(max(min(width-4, 68), 1)).Align(lipgloss.Center)
 	content := lipgloss.JoinVertical(lipgloss.Center,
 		m.theme.TextAccent().Bold(true).Render("No messages yet"),
 		"",
-		m.theme.TextBody().Render("Press ")+m.theme.Key().Render("ctrl+p")+m.theme.TextBody().Render(" for the invite code and QR code."),
-		m.theme.TextBody().Render("They carry the room's key: share them only with people you invite."),
+		para.Render(m.theme.TextBody().Render("Press ")+m.theme.Key().Render("ctrl+p")+m.theme.TextBody().Render(" for the invite code and QR code.")),
+		para.Render(m.theme.TextBody().Render("They carry the room's key: share them only with people you invite.")),
 		"",
-		m.theme.TextSubtle().Render("Messages are encrypted before they leave this terminal."),
+		para.Render(m.theme.TextSubtle().Render("Messages are encrypted before they leave this terminal.")),
 	)
 	return lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, content)
 }
