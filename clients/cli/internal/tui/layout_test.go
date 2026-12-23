@@ -80,8 +80,12 @@ func TestChatOverlaysFitTheWindow(t *testing.T) {
 
 // A QR code that is wrapped or cut can't be scanned.
 func TestQRCodeIsShownWholeOrNotAtAll(t *testing.T) {
-	if out := ansi.Strip(chatModelAt(t, 80, 24).openQRCodeDialog().dialogView()); strings.Contains(out, "▀") || !strings.Contains(out, "ABC.") {
+	if out := ansi.Strip(chatModelAt(t, 80, 20).openQRCodeDialog().dialogView()); strings.Contains(out, "▀") || !strings.Contains(out, "ABC.") {
 		t.Fatalf("small window: want the invite code without a QR code:\n%s", out)
+	}
+	// Too short for the roomy dialog, but not for the QR code itself.
+	if out := ansi.Strip(chatModelAt(t, 122, 34).openQRCodeDialog().dialogView()); !strings.Contains(out, "▀") || !strings.Contains(out, "ABC.") || lipgloss.Height(out) > 34 {
+		t.Fatalf("medium window: want the QR code and the invite code within 34 lines:\n%s", out)
 	}
 	if out := ansi.Strip(chatModelAt(t, 140, 50).openQRCodeDialog().dialogView()); !strings.Contains(out, "▀") || !strings.Contains(out, "ABC.") {
 		t.Fatalf("large window: want the QR code and the invite code:\n%s", out)
