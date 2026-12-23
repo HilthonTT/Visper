@@ -57,7 +57,7 @@ function isTyping(target: EventTarget | null): boolean {
 	);
 }
 
-/** Page shortcuts: alt+1..4 anywhere, and the CLI's letters when not typing. */
+/** Page shortcuts: alt+1..5 anywhere, and the CLI's letters when not typing. */
 function useShellKeys() {
 	const { setPage, toggleCompanion } = useShell();
 
@@ -219,6 +219,11 @@ const Logo = styled.div`
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
+
+  /* Leaves the width to the tabs, which wouldn't all fit. */
+  @media (max-width: 480px) {
+    display: none;
+  }
 `;
 
 const Cursor = styled.span`
@@ -248,6 +253,10 @@ const Tab = styled.button`
   color: ${({ theme }) => theme.colors.text[200]};
   white-space: nowrap;
 
+  ${MOBILE} {
+    padding: 0 0.4rem;
+  }
+
   &:hover {
     color: ${({ theme }) => theme.colors.text[100]};
   }
@@ -262,6 +271,11 @@ const Tab = styled.button`
 const TabKey = styled.span`
   margin-right: 0.5rem;
   color: ${({ theme }) => theme.colors.text[300]};
+
+  /* Letter shortcuts need a keyboard. */
+  @media (hover: none), (max-width: 640px) {
+    display: none;
+  }
 `;
 
 const Status = styled.span<{ $online: boolean | null }>`
@@ -343,6 +357,11 @@ const Footer = styled.footer`
   gap: 1rem;
   padding: 0.7rem 0 1rem;
   border-top: 1px solid ${({ theme }) => theme.colors.border};
+
+  /* Only key hints there, which mean little on a phone. */
+  @media (hover: none) and (max-width: 640px) {
+    display: none;
+  }
 `;
 
 const Hints = styled.div`
@@ -359,8 +378,8 @@ const Hint = styled.span<{ $global?: boolean }>`
   /* Alt shortcuts mean nothing on touch screens. */
   ${({ $global }) => $global && "@media (hover: none), (max-width: 640px) { display: none; }"}
 
-  &:not(:last-child)::after {
-    content: " ·";
+  &:not(:first-child)::before {
+    content: "· ";
     color: ${({ theme }) => theme.colors.text[300]};
   }
 `;

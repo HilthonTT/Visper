@@ -68,17 +68,17 @@ const GlobalStyle = createGlobalStyle`
     background-color: ${({ theme }) => theme.colors.scrollHandleHover};
   }
 
-  input[type=text] {
+  /* Text fields, also without a type attribute. :where() keeps these rules
+     weaker than a component's own styles. */
+  input:where(:not([type]), [type=text]), textarea {
     font: inherit;
     background: transparent;
     color: ${({ theme }) => theme.colors.text[100]};
     caret-color: ${({ theme }) => theme.colors.primary};
   }
-  input[type=text]::placeholder {
+  input:where(:not([type]), [type=text])::placeholder, textarea::placeholder {
     color: ${({ theme }) => theme.colors.text[300]};
-  }
-  input[type=text]:focus-visible {
-    outline: none;
+    opacity: 1;
   }
 
   button {
@@ -91,6 +91,10 @@ const GlobalStyle = createGlobalStyle`
   :focus-visible {
     outline: 2px solid ${({ theme }) => theme.colors.primary};
     outline-offset: 2px;
+  }
+  /* The box around a text field shows its focus. */
+  input:where(:not([type]), [type=text]):focus-visible, textarea:focus-visible {
+    outline: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

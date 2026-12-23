@@ -335,7 +335,6 @@ const Input = styled.input`
   width: calc(100% - 1.5rem);
   padding: 0;
   border: none;
-  font-weight: 700;
 `;
 
 const Actions = styled.div`

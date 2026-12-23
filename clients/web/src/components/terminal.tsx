@@ -176,7 +176,7 @@ export const Terminal = ({ searchParams, active }: TerminalProps) => {
 				<Input
 					aria-label="Command input"
 					placeholder={
-						entries.length <= 1 ? "try help, or press Tab" : undefined
+						entries.length <= 1 ? "try help or press Tab" : undefined
 					}
 					type="text"
 					id="terminal-input"
