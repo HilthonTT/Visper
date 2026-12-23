@@ -22,7 +22,7 @@ export const faq: { question: string; answer: string }[] = [
 	{
 		question: "How do I delete a room?",
 		answer:
-			"The room creator can delete it at any time from the room settings. Once deleted, all messages are removed.",
+			'The room creator can delete it at any time: with "delete" here, or by leaving it (ctrl+b) in the terminal app. Once deleted, all messages are removed.',
 	},
 	{
 		question: "What happens to my messages when I close the app?",
