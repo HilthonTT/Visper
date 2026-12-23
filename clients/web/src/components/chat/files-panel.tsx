@@ -3,6 +3,7 @@ import styled from "styled-components";
 import type { ApiFileInfo } from "@/lib/chat-api";
 import type { ChatState } from "@/lib/chat-state";
 import { describeFiles, formatSize } from "@/lib/room-files";
+import { Buttons, Footer, Note, Panel, SmallButton } from "./panel-styles";
 
 type Props = {
 	state: ChatState;
@@ -65,7 +66,7 @@ export const FilesPanel = ({
 
 	return (
 		<Panel aria-label="Room files">
-			{files === null && !error && <Note>loading files…</Note>}
+			{files === null && !error && <Note>Loading files…</Note>}
 			{files !== null && rows.length === 0 && (
 				<Note>No files shared in this room yet.</Note>
 			)}
@@ -82,7 +83,7 @@ export const FilesPanel = ({
 										{f.name}
 									</button>
 								) : (
-									<Muted>{f.name || "encrypted file"}</Muted>
+									<Muted>{f.name || "Encrypted file"}</Muted>
 								)}
 							</Name>
 							<Muted>{formatSize(f.size)}</Muted>
@@ -98,13 +99,14 @@ export const FilesPanel = ({
 									: ""}
 							</Muted>
 							{f.canDelete ? (
-								<Danger
+								<SmallButton
+									$tone="danger"
 									type="button"
 									disabled={busy === f.id}
 									onClick={() => onDelete(f.id, f.name)}
 								>
-									{busy === f.id ? "deleting…" : "delete"}
-								</Danger>
+									{busy === f.id ? "Deleting…" : "Delete"}
+								</SmallButton>
 							) : (
 								<span />
 							)}
@@ -112,37 +114,26 @@ export const FilesPanel = ({
 					))}
 				</List>
 			)}
-			{error && <ErrorText role="alert">✕ {error}</ErrorText>}
+			{error && <ErrorText role="alert">{error}</ErrorText>}
 			<Footer>
 				<Note>Files are encrypted: the server can't see their names.</Note>
 				<Buttons>
-					<button type="button" onClick={load}>
-						refresh
-					</button>
-					<button type="button" onClick={onClose}>
-						close
-					</button>
+					<SmallButton type="button" onClick={load}>
+						Refresh
+					</SmallButton>
+					<SmallButton type="button" onClick={onClose}>
+						Close
+					</SmallButton>
 				</Buttons>
 			</Footer>
 		</Panel>
 	);
 };
 
-const Panel = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 3px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
-`;
-
 const List = styled.ul`
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.4rem;
   max-height: 12rem;
   margin: 0;
   padding: 0;
@@ -151,8 +142,8 @@ const List = styled.ul`
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 5rem minmax(0, 8rem) 9rem 5rem;
-    align-items: baseline;
+    grid-template-columns: minmax(0, 1fr) 5rem minmax(0, 8rem) 9rem 5.5rem;
+    align-items: center;
     gap: 0.8rem;
     white-space: nowrap;
 
@@ -185,41 +176,7 @@ const Muted = styled.span`
   text-overflow: ellipsis;
 `;
 
-const Danger = styled.button`
-  justify-self: end;
-  color: ${({ theme }) => theme.colors.danger};
-
-  &:disabled {
-    opacity: 0.6;
-  }
-`;
-
 const ErrorText = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.danger};
-`;
-
-const Footer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-`;
-
-const Buttons = styled.div`
-  display: flex;
-  gap: 1rem;
-  margin-left: auto;
-
-  button {
-    color: ${({ theme }) => theme.colors.text[200]};
-  }
-
-  button:hover {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`;
-
-const Note = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]};
 `;

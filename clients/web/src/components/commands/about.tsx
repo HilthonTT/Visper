@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { CommandChip } from "../command-chip";
+import { SANS } from "../styles/fonts";
 import { Accent, Strong, Subtle } from "../styles/ui";
 
 export const About = () => (
@@ -29,6 +30,8 @@ const AboutWrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-width: 44rem;
-  margin: 0.4rem 0 1rem;
+  max-width: 40rem;
+  margin: 0.6rem 0 1.25rem;
+  font-family: ${SANS};
+  font-size: 1rem;
 `;

@@ -92,7 +92,7 @@ const scenes = {
 		await page.getByText(BOT_REPLIES[0]).waitFor({ timeout: 20_000 });
 		await pause(page, 1500);
 
-		await page.getByRole("button", { name: "search", exact: true }).click();
+		await page.getByRole("button", { name: "Search", exact: true }).click();
 		await pause(page, 400);
 		await type(page, "encrypted", 90);
 		await pause(page, 2500);

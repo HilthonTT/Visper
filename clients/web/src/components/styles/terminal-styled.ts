@@ -1,4 +1,5 @@
 import styled, { css } from "styled-components";
+import { MONO } from "./fonts";
 
 const MOBILE = "@media (max-width: 640px)";
 
@@ -7,14 +8,24 @@ const MOBILE = "@media (max-width: 640px)";
 export const Wrapper = styled.div`
   flex: 1;
   min-height: 0;
-  padding: 1.25rem 0 1rem;
+  padding: 1.75rem 2.25rem;
   display: flex;
   flex-direction: column-reverse;
   overflow-y: auto;
   overflow-wrap: anywhere;
+  font-family: ${MONO};
+  font-size: 0.9rem;
+  line-height: 1.65;
+
+  & > * {
+    width: 100%;
+    max-width: 68rem;
+    margin-inline: auto;
+  }
 
   ${MOBILE} {
-    padding: 1rem 0;
+    padding: 1rem 1.1rem;
+    font-size: 0.8rem;
   }
 `;
 

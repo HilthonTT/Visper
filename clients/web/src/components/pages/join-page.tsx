@@ -3,7 +3,15 @@ import styled from "styled-components";
 import { useShell } from "@/contexts/shell-context";
 import { useUser } from "@/contexts/user-context";
 import { notifySelfRoomInvite } from "@/lib/api";
-import { Box, Button, Lead, PageContent, PageTitle } from "./page-styles";
+import {
+	Button,
+	Card,
+	FieldLabel,
+	Lead,
+	PageContent,
+	PageTitle,
+	TextField,
+} from "./page-styles";
 
 type Status =
 	| { kind: "idle" }
@@ -20,7 +28,6 @@ export const JoinPage = () => {
 	const user = useUser();
 	const { setMood } = useShell();
 	const [status, setStatus] = useState<Status>({ kind: "idle" });
-	const [focused, setFocused] = useState<string | null>(null);
 	const controller = useRef<AbortController | null>(null);
 
 	// Abort an in-flight invite if the page is left.
@@ -29,29 +36,29 @@ export const JoinPage = () => {
 	const fields = [
 		{
 			id: "deviceCode",
-			label: "device code",
-			hint: "from your CLI's settings page (press c there to copy)",
+			label: "Device code",
+			hint: "Press c on your CLI's settings page to copy it",
 			value: user.deviceCode,
 			set: user.setDeviceCode,
 		},
 		{
 			id: "joinCode",
-			label: "join code",
-			hint: "the room code someone shared with you",
+			label: "Join code",
+			hint: "Shared with you",
 			value: user.joinCode,
 			set: user.setJoinCode,
 		},
 		{
 			id: "secureCode",
-			label: "secure code",
-			hint: "from the invite link",
+			label: "Secure code",
+			hint: "From the invite link",
 			value: user.secureCode,
 			set: user.setSecureCode,
 		},
 		{
 			id: "roomKey",
-			label: "room key",
-			hint: "from the invite link; sealed to your CLI before sending",
+			label: "Room key",
+			hint: "From the invite link",
 			value: user.roomKey,
 			set: user.setRoomKey,
 		},
@@ -61,7 +68,10 @@ export const JoinPage = () => {
 		e.preventDefault();
 		const missing = fields.find((f) => !f.value.trim());
 		if (missing) {
-			setStatus({ kind: "error", text: `Enter a ${missing.label} first.` });
+			setStatus({
+				kind: "error",
+				text: `Enter a ${missing.label.toLowerCase()} first.`,
+			});
 			return;
 		}
 
@@ -109,41 +119,34 @@ export const JoinPage = () => {
 
 	return (
 		<PageContent>
-			<PageTitle>Join a room</PageTitle>
+			<PageTitle>Join from your CLI</PageTitle>
 			<Lead>
-				Send a room invite to your CLI. The room key is encrypted to your CLI
-				before it leaves this page, so the server can't read it.
+				Your terminal gets an invite to the room. The room key is encrypted to
+				your CLI before it leaves this page, so the server can't read it.
 			</Lead>
 
-			<Form
+			<Card
+				as="form"
 				onSubmit={submit}
-				onKeyDown={(e) => {
+				onKeyDown={(e: React.KeyboardEvent) => {
 					if (e.key === "Escape") {
 						clear();
 					}
 				}}
 			>
-				{fields.map((f) => (
-					<label key={f.id} htmlFor={f.id}>
-						<FieldLabel>{f.label}</FieldLabel>
-						<Box
-							$active={focused === f.id}
-							$tone={
-								status.kind === "error" && !f.value.trim()
-									? "danger"
-									: undefined
-							}
-						>
-							<Prompt>›</Prompt>
-							<Input
+				<Fields>
+					{fields.map((f) => (
+						<label key={f.id} htmlFor={f.id}>
+							<FieldLabel>{f.label}</FieldLabel>
+							<TextField
 								id={f.id}
 								type="text"
+								$code
 								autoComplete="off"
 								spellCheck={false}
 								placeholder={f.hint}
 								value={f.value}
-								onFocus={() => setFocused(f.id)}
-								onBlur={() => setFocused(null)}
+								aria-invalid={status.kind === "error" && !f.value.trim()}
 								onChange={(e) => {
 									f.set(e.target.value);
 									if (status.kind === "error") {
@@ -151,67 +154,52 @@ export const JoinPage = () => {
 									}
 								}}
 							/>
-						</Box>
-					</label>
-				))}
+						</label>
+					))}
+				</Fields>
 
 				<Actions>
 					<Button type="submit" disabled={status.kind === "sending"}>
-						Send invite ↵
+						{status.kind === "sending" ? "Sending…" : "Send invite"}
 					</Button>
 					<StatusText $kind={status.kind} role="status">
-						{status.kind === "sending" && "Sending…"}
-						{status.kind === "error" && `✕ ${status.text}`}
-						{status.kind === "success" && `✓ ${status.text}`}
-						{status.kind === "idle" && "press enter to send"}
+						{(status.kind === "error" || status.kind === "success") &&
+							status.text}
 					</StatusText>
 				</Actions>
-			</Form>
+			</Card>
 		</PageContent>
 	);
 };
 
-const Form = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
+// The join and secure codes are short and share a row.
+const Fields = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem 1rem;
 
-  label {
-    display: block;
+  label:first-child,
+  label:last-child {
+    grid-column: 1 / -1;
   }
-`;
 
-const FieldLabel = styled.div`
-  margin-bottom: 0.25rem;
-  color: ${({ theme }) => theme.colors.text[300]};
-`;
-
-const Prompt = styled.span`
-  margin-right: 0.6rem;
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
-`;
-
-const Input = styled.input`
-  width: calc(100% - 1.5rem);
-  padding: 0;
-  border: none;
+  @media (max-width: 520px) {
+    label {
+      grid-column: 1 / -1;
+    }
+  }
 `;
 
 const Actions = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-  margin-top: 0.4rem;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-top: 1.5rem;
 `;
 
 const StatusText = styled.span<{ $kind: Status["kind"] }>`
+  flex: 1 1 12rem;
   color: ${({ theme, $kind }) =>
-		({
-			idle: theme.colors.text[300],
-			sending: theme.colors.primary,
-			error: theme.colors.danger,
-			success: theme.colors.success,
-		})[$kind]};
+		$kind === "error" ? theme.colors.danger : theme.colors.success};
 `;

@@ -1,5 +1,6 @@
 import { createGlobalStyle } from "styled-components";
 import { normalize } from "styled-normalize";
+import { SANS } from "./fonts";
 
 const GlobalStyle = createGlobalStyle`
   ${normalize}
@@ -19,6 +20,7 @@ const GlobalStyle = createGlobalStyle`
   h1, h2, h3, h4, h5, h6 {
     font-size: inherit;
     font-weight: inherit;
+    text-wrap: balance;
   }
 
   img, svg, video, canvas, audio,
@@ -30,11 +32,16 @@ const GlobalStyle = createGlobalStyle`
     height: 100%;
   }
 
+  /* Native checkboxes, menus and pickers. */
+  html {
+    color-scheme: ${({ theme }) => (theme.name === "light" ? "light" : "dark")};
+  }
+
   body {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 14px;
+    font-family: ${SANS};
+    font-size: 15px;
     font-weight: 400;
-    line-height: 1.65;
+    line-height: 1.55;
     font-variant-ligatures: none;
     background-color: ${({ theme }) => theme.colors.body};
     color: ${({ theme }) => theme.colors.text[100]};

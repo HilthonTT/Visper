@@ -73,7 +73,7 @@ const Grid = styled.div`
 const Swatch = styled(Chip)<{ $preview: DefaultTheme }>`
   gap: 0.6rem;
   padding: 0.35rem 0.8rem;
-  border-color: ${({ $preview }) => $preview.colors.border};
+  border: 1px solid ${({ $preview }) => $preview.colors.border};
   background: ${({ $preview }) => $preview.colors.surface};
   color: ${({ $preview }) => $preview.colors.text[100]};
 

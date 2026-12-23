@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { type Command, commands } from "@/lib/commands";
 import { CommandChip } from "../command-chip";
+import { SANS } from "../styles/fonts";
 import { Kbd, SectionLabel, Subtle } from "../styles/ui";
 
 const groups: [string, Command[]][] = [
@@ -50,34 +51,29 @@ export const Help = () => (
 );
 
 const HelpWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 1.1rem;
-  margin: 0.4rem 0 1rem;
+  columns: 2 24rem;
+  column-gap: 3.5rem;
+  margin: 0.9rem 0 1.5rem;
+  font-family: ${SANS};
+  font-size: 0.95rem;
+
+  section {
+    margin-bottom: 1.75rem;
+    break-inside: avoid;
+  }
 `;
 
 const Grid = styled.div`
   display: grid;
   grid-template-columns: 9.5rem 1fr;
-  gap: 0.35rem 1.25rem;
+  gap: 0.4rem 1rem;
   align-items: center;
   justify-items: start;
-
-  @media (max-width: 520px) {
-    grid-template-columns: 1fr;
-    gap: 0.2rem;
-  }
 `;
 
 /* Children sit directly in the parent grid. */
 const Row = styled.div`
   display: contents;
-
-  @media (max-width: 520px) {
-    & > :last-child {
-      margin-bottom: 0.5rem;
-    }
-  }
 `;
 
 const Keys = styled.span`

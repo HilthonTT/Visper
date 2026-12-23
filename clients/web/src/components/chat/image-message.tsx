@@ -124,9 +124,9 @@ export const ImageMessage = ({
 
 	switch (status.kind) {
 		case "loading":
-			return <Note>decrypting image…</Note>;
+			return <Note>Decrypting image…</Note>;
 		case "error":
-			return <Note $danger>couldn't load {name}</Note>;
+			return <Note $danger>Couldn't load {name}</Note>;
 		case "mismatch":
 			return (
 				<Note $danger>
@@ -147,9 +147,8 @@ const Image = styled.img`
   display: block;
   max-width: min(100%, 22rem);
   max-height: 18rem;
-  margin-top: 0.3rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 6px;
+  margin: 0.2rem 0;
+  border-radius: 10px;
   object-fit: contain;
 `;
 

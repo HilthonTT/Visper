@@ -1,19 +1,23 @@
 import { type ReactNode, useEffect, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 import { type PageId, pages, useShell } from "@/contexts/shell-context";
 import { checkHealth } from "@/lib/api";
 import { getCompanion } from "@/lib/companions";
+import { LockIcon, LogoMark, pageIcons } from "../icons";
+import { MONO } from "../styles/fonts";
 
 /*
- * Same frame as the CLI (clients/cli/internal/tui): a header with the logo,
- * page tabs and connection status; the page in the middle, with the
- * companion panel on the right on wide screens; and a footer with key hints.
+ * A sidebar with the logo, the pages, the companion and the API's status, next
+ * to one raised panel that holds the page. The sidebar shrinks to icons on
+ * medium screens and becomes a tab bar at the bottom on phones.
  *
- *   visper▌  Terminal  c Chat  j Join room  f FAQ  s Settings    ● online
- *   ─────────────────────────────────────────────────────────────────────
- *   page                                                   │ companion
- *   ─────────────────────────────────────────────────────────────────────
- *   tab complete · alt+1-5 page · alt+w companion       ● e2e encrypted
+ *   ▣ visper      ╭──────────────────────────────╮
+ *   ❯ Terminal t  │ page                         │
+ *   ▢ Chat     c  │                              │
+ *     …           │                              │
+ *   ( mood )      │                              │
+ *   companion     ╰──────────────────────────────╯
+ *   ● Online       tab complete  alt+1-5 page     end-to-end encrypted
  */
 
 export type KeyHint = readonly [key: string, desc: string];
@@ -98,17 +102,17 @@ interface AppShellProps {
 }
 
 export const AppShell = ({ hints, children }: AppShellProps) => {
-	const { page, setPage, companionHidden } = useShell();
+	const { page, setPage } = useShell();
 	const online = useApiOnline();
 	useShellKeys();
 
 	return (
 		<Frame>
-			<Header>
-				<Logo aria-label="Visper">
-					visper
-					<Cursor aria-hidden="true" />
-				</Logo>
+			<Sidebar>
+				<Brand aria-label="Visper">
+					<LogoMark />
+					<span>visper</span>
+				</Brand>
 				<Tabs role="tablist" aria-label="Pages">
 					{pages.map((p, i) => (
 						<Tab
@@ -119,199 +123,192 @@ export const AppShell = ({ hints, children }: AppShellProps) => {
 							title={`${p.label} (${p.key} or alt+${i + 1})`}
 							onClick={() => setPage(p.id as PageId)}
 						>
-							{page !== p.id && <TabKey>{p.key}</TabKey>}
-							{p.label}
+							{pageIcons[p.id]}
+							<TabLabel>{p.label}</TabLabel>
+							<TabKey aria-hidden="true">{p.key}</TabKey>
 						</Tab>
 					))}
 				</Tabs>
-				<Status $online={online}>
-					<span>{online ? "●" : "○"}</span>{" "}
-					{online === null ? "connecting" : online ? "online" : "offline"}
+				<CompanionPanel />
+				<Status $online={online} role="status">
+					<i aria-hidden="true" />
+					<span>
+						{online === null ? "Connecting" : online ? "Online" : "Offline"}
+					</span>
 				</Status>
-			</Header>
+			</Sidebar>
 
-			<Body>
-				<Main
-					role="tabpanel"
-					$besideCompanion={!companionHidden && page !== "settings"}
-				>
-					{children}
-				</Main>
-				{/* Settings shows its own, larger preview. */}
-				{!companionHidden && page !== "settings" && <CompanionPanel />}
-			</Body>
-
-			<Footer>
-				<Hints>
-					{hints.map(([key, desc]) => (
-						<Hint key={key}>
-							<HintKey>{key}</HintKey> {desc}
-						</Hint>
-					))}
-					{globalHints.map(([key, desc]) => (
-						<Hint key={key} $global>
-							<HintKey>{key}</HintKey> {desc}
-						</Hint>
-					))}
-				</Hints>
-				<Badge>e2e encrypted</Badge>
-			</Footer>
+			<Stage>
+				<Main role="tabpanel">{children}</Main>
+				<Footer>
+					<Hints>
+						{[...hints, ...globalHints].map(([key, desc]) => (
+							<span key={key}>
+								<kbd>{key}</kbd> {desc}
+							</span>
+						))}
+					</Hints>
+					<Badge>
+						<LockIcon /> End-to-end encrypted
+					</Badge>
+				</Footer>
+			</Stage>
 		</Frame>
 	);
 };
 
 const CompanionPanel = () => {
-	const { companionId, mood } = useShell();
+	const { companionId, companionHidden, toggleCompanion, mood } = useShell();
 	const companion = getCompanion(companionId);
 
 	return (
 		<Companion aria-label="Companion">
-			<CompanionImage src={companion.src} alt={companion.title} />
-			<Mood aria-live="polite">{mood}</Mood>
-			<Subtle>alt+w hide</Subtle>
+			{!companionHidden && (
+				<>
+					<Mood aria-live="polite">{mood}</Mood>
+					<CompanionImage src={companion.src} alt={companion.title} />
+				</>
+			)}
+			<CompanionToggle type="button" title="alt+w" onClick={toggleCompanion}>
+				{companionHidden ? "Show companion" : "Hide companion"}
+			</CompanionToggle>
 		</Companion>
 	);
 };
 
 /* ===== Styles ===== */
 
-const MOBILE = "@media (max-width: 640px)";
+const PHONE = "@media (max-width: 640px)";
+const COMPACT = "@media (min-width: 641px) and (max-width: 1000px)";
 
 const Frame = styled.div`
   display: flex;
-  flex-direction: column;
   height: 100dvh;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 0 1.75rem;
 
-  ${MOBILE} {
-    padding: 0 1rem;
+  ${PHONE} {
+    flex-direction: column-reverse;
   }
 `;
 
-const Header = styled.header`
+const Sidebar = styled.div`
   display: flex;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 1.1rem 0 0.8rem;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.border};
-
-  ${MOBILE} {
-    gap: 0.75rem;
-  }
-`;
-
-const blink = keyframes`
-  50% { opacity: 0; }
-`;
-
-const Logo = styled.div`
-  display: flex;
-  align-items: center;
+  flex-direction: column;
   flex: none;
-  font-weight: 700;
-  background: linear-gradient(
-    90deg,
-    ${({ theme }) => theme.colors.primary},
-    ${({ theme }) => theme.colors.secondary}
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  width: 15.5rem;
+  min-height: 0;
+  padding: 1.25rem 0.875rem 0.9rem;
 
-  /* Leaves the width to the tabs, which wouldn't all fit. */
-  @media (max-width: 480px) {
+  ${COMPACT} {
+    align-items: center;
+    width: 4.5rem;
+  }
+
+  ${PHONE} {
+    width: 100%;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-top: 1px solid ${({ theme }) => theme.colors.border};
+  }
+`;
+
+const Brand = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.5rem;
+  padding: 0 0.6rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+
+  ${COMPACT} {
+    padding: 0;
+
+    span {
+      display: none;
+    }
+  }
+
+  ${PHONE} {
     display: none;
   }
 `;
 
-const Cursor = styled.span`
-  width: 0.55em;
-  height: 1.1em;
-  margin-left: 2px;
-  background: ${({ theme }) => theme.colors.secondary};
-  animation: ${blink} 1.1s steps(1) infinite;
-`;
-
 const Tabs = styled.nav`
   display: flex;
-  gap: 0.25rem;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: 0.15rem;
 
-  &::-webkit-scrollbar {
+  ${PHONE} {
+    flex-direction: row;
+  }
+`;
+
+const TabKey = styled.kbd`
+  margin-left: auto;
+  color: ${({ theme }) => theme.colors.text[300]};
+  font-family: ${MONO};
+  font-size: 0.75rem;
+
+  /* Letter shortcuts need a keyboard. */
+  @media (hover: none), (max-width: 1000px) {
     display: none;
   }
 `;
 
 const Tab = styled.button`
-  flex: none;
-  padding: 0 0.6rem;
-  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
   color: ${({ theme }) => theme.colors.text[200]};
-  white-space: nowrap;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 120ms ease, color 120ms ease;
 
-  ${MOBILE} {
-    padding: 0 0.4rem;
+  svg {
+    flex: none;
   }
 
   &:hover {
+    background: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.text[100]};
   }
 
   &[aria-selected="true"] {
-    background: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.onPrimary};
-    font-weight: 700;
+    background: ${({ theme }) => theme.colors.surfaceAlt};
+    color: ${({ theme }) => theme.colors.text[100]};
+
+    svg {
+      color: ${({ theme }) => theme.colors.primary};
+    }
+  }
+
+  ${PHONE} {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    padding: 0.35rem 0;
   }
 `;
 
-const TabKey = styled.span`
-  margin-right: 0.5rem;
-  color: ${({ theme }) => theme.colors.text[300]};
+const TabLabel = styled.span`
+  white-space: nowrap;
 
-  /* Letter shortcuts need a keyboard. */
-  @media (hover: none), (max-width: 640px) {
-    display: none;
-  }
-`;
-
-const Status = styled.span<{ $online: boolean | null }>`
-  margin-left: auto;
-  flex: none;
-  color: ${({ theme, $online }) =>
-		$online ? theme.colors.text[200] : theme.colors.text[300]};
-
-  span {
-    color: ${({ theme, $online }) =>
-			$online ? theme.colors.success : theme.colors.text[300]};
+  /* Out of sight, but still the tab's name to a screen reader. */
+  ${COMPACT} {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  ${MOBILE} {
-    display: none;
-  }
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex: 1;
-  min-height: 0;
-`;
-
-// Beside the companion, keep a gutter before its divider so wide pages (the
-// chat's toolbar, panels and composer) don't run into it.
-const Main = styled.main<{ $besideCompanion: boolean }>`
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  overflow-y: auto;
-  padding-right: ${({ $besideCompanion }) => ($besideCompanion ? "1.25rem" : "0")};
-
-  @media (max-width: 1100px) {
-    padding-right: 0;
+  ${PHONE} {
+    font-size: 0.72rem;
   }
 `;
 
@@ -320,86 +317,186 @@ const Companion = styled.aside`
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.35rem;
-  width: 300px;
-  flex: none;
-  padding: 1rem 0 1.25rem 1.25rem;
-  border-left: 1px solid ${({ theme }) => theme.colors.border};
+  flex: 1;
+  min-height: 0;
+  padding-top: 1.5rem;
 
-  @media (max-width: 1100px) {
+  @media (max-width: 1000px) {
+    visibility: hidden;
+  }
+
+  ${PHONE} {
+    display: none;
+  }
+`;
+
+// What the companion says.
+const Mood = styled.div`
+  position: relative;
+  max-width: 100%;
+  margin-bottom: 0.9rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 14px;
+  background: ${({ theme }) => theme.colors.surfaceAlt};
+  color: ${({ theme }) => theme.colors.text[100]};
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 42%;
+    width: 14px;
+    height: 9px;
+    background: inherit;
+    clip-path: polygon(0 0, 100% 0, 15% 100%);
+  }
+
+  /* No room for her on short windows. */
+  @media (max-height: 640px) {
     display: none;
   }
 `;
 
 const CompanionImage = styled.img`
-  width: 100%;
-  min-height: 0;
   flex: 0 1 auto;
+  width: 100%;
+  max-width: 11.5rem;
+  min-height: 0;
   object-fit: contain;
   object-position: bottom;
-  margin-bottom: 0.75rem;
+
+  @media (max-height: 640px) {
+    display: none;
+  }
 `;
 
-const Mood = styled.div`
-  color: ${({ theme }) => theme.colors.secondary};
-  font-style: italic;
-  text-align: center;
-`;
-
-const Subtle = styled.div`
+const CompanionToggle = styled.button`
+  margin-top: 0.6rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 8px;
   color: ${({ theme }) => theme.colors.text[300]};
-  font-size: 0.85em;
+  font-size: 0.8rem;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.text[100]};
+  }
+
+  @media (max-height: 640px) {
+    display: none;
+  }
+`;
+
+const Status = styled.div<{ $online: boolean | null }>`
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0 0.75rem;
+  color: ${({ theme }) => theme.colors.text[200]};
+  font-size: 0.85rem;
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${({ theme, $online }) =>
+			$online
+				? theme.colors.success
+				: $online === null
+					? theme.colors.text[300]
+					: theme.colors.danger};
+  }
+
+  ${COMPACT} {
+    span {
+      display: none;
+    }
+  }
+
+  ${PHONE} {
+    display: none;
+  }
+`;
+
+const Stage = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.75rem 0.75rem 0 0;
+
+  ${PHONE} {
+    padding: 0;
+  }
+`;
+
+const Main = styled.main`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 18px;
+  background: ${({ theme }) => theme.colors.surface};
+
+  ${PHONE} {
+    border: 0;
+    border-radius: 0;
+  }
 `;
 
 const Footer = styled.footer`
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.7rem 0 1rem;
-  border-top: 1px solid ${({ theme }) => theme.colors.border};
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 2.6rem;
+  padding: 0 0.75rem;
+  color: ${({ theme }) => theme.colors.text[300]};
+  font-size: 0.8rem;
 
-  /* Only key hints there, which mean little on a phone. */
-  @media (hover: none) and (max-width: 640px) {
+  /* Only key hints and a reminder there, which mean little on a phone. */
+  ${PHONE} {
     display: none;
   }
 `;
 
 const Hints = styled.div`
+  /* One line: hints that don't fit wrap out of sight, whole. */
   display: flex;
   flex-wrap: wrap;
-  gap: 0 0.4rem;
+  gap: 0 1.1rem;
+  height: 1.55em;
   min-width: 0;
-  color: ${({ theme }) => theme.colors.text[200]};
-`;
-
-const Hint = styled.span<{ $global?: boolean }>`
+  overflow: hidden;
   white-space: nowrap;
 
-  /* Alt shortcuts mean nothing on touch screens. */
-  ${({ $global }) => $global && "@media (hover: none), (max-width: 640px) { display: none; }"}
-
-  &:not(:first-child)::before {
-    content: "· ";
-    color: ${({ theme }) => theme.colors.text[300]};
+  kbd {
+    margin-right: 0.15rem;
+    color: ${({ theme }) => theme.colors.text[200]};
+    font-family: ${MONO};
+    font-size: 0.75rem;
   }
-`;
 
-const HintKey = styled.span`
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
+  @media (hover: none) {
+    visibility: hidden;
+  }
 `;
 
 const Badge = styled.span`
-  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  color: ${({ theme }) => theme.colors.text[300]};
+  gap: 0.4rem;
 
-  &::before {
-    content: "● ";
+  svg {
+    width: 15px;
+    height: 15px;
     color: ${({ theme }) => theme.colors.success};
-  }
-
-  ${MOBILE} {
-    display: none;
   }
 `;

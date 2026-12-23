@@ -3,7 +3,7 @@
 body {
 	margin: 0;
 	/* The default theme's, until the page has loaded the chosen one. */
-	background-color: #15131f;
+	background-color: #0f0d17;
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }

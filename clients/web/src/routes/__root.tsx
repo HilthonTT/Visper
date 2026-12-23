@@ -15,7 +15,7 @@ export const Route = createRootRoute({
 				name: "description",
 				content: "Visper - anonymous, encrypted real-time chat.",
 			},
-			{ name: "theme-color", content: "#15131f" },
+			{ name: "theme-color", content: "#0f0d17" },
 		],
 		links: [
 			{ rel: "stylesheet", href: appCss },
@@ -31,7 +31,7 @@ export const Route = createRootRoute({
 			},
 			{
 				rel: "stylesheet",
-				href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap",
+				href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=JetBrains+Mono:wght@400;500;700&display=swap",
 			},
 		],
 	}),

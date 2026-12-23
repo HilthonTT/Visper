@@ -3,7 +3,10 @@ import styled from "styled-components";
 import { ChatApiError, chatApi } from "@/lib/chat-api";
 import { RoomCrypto, RoomStateError } from "@/lib/room-keys";
 import { forgetRoom, listSavedRooms, type SavedRoom } from "@/lib/saved-rooms";
+import { SectionTitle } from "../pages/page-styles";
+import { MONO } from "../styles/fonts";
 import type { ChatSession } from "./join-form";
+import { Buttons, SmallButton } from "./panel-styles";
 
 /** Statuses meaning we are no longer in the room. */
 const GONE_STATUSES = [403, 404, 410];
@@ -109,96 +112,78 @@ export const SavedRoomsList = ({
 
 	return (
 		<Section aria-labelledby="saved-rooms-title">
-			<Label id="saved-rooms-title">rooms this browser remembers</Label>
+			<SectionTitle id="saved-rooms-title">
+				Rooms this browser remembers
+			</SectionTitle>
 			<List>
 				{rooms.map((r) => (
 					<li key={r.roomId}>
 						<Code>#{r.joinCode}</Code>
-						<Muted>
+						<Detail>
 							{r.crypto.ownerId === r.userId
-								? "yours"
-								: `owner ${r.ownerName || "unknown"}`}
-							{" · "}expires{" "}
+								? "Yours"
+								: `Owned by ${r.ownerName || "unknown"}`}
+							, expires{" "}
 							{new Date(r.expiresAt).toLocaleString([], {
 								dateStyle: "short",
 								timeStyle: "short",
 							})}
-						</Muted>
+						</Detail>
 						<Buttons>
-							<button
-								type="button"
-								className="primary"
-								disabled={busy !== ""}
-								onClick={() => open(r)}
-							>
-								{busy === r.roomId ? "opening…" : "open ↵"}
-							</button>
-							<button
+							<SmallButton
 								type="button"
 								disabled={busy !== ""}
 								onClick={() => forget(r)}
 							>
-								forget
-							</button>
+								Forget
+							</SmallButton>
+							<SmallButton
+								type="button"
+								$tone="primary"
+								disabled={busy !== ""}
+								onClick={() => open(r)}
+							>
+								{busy === r.roomId ? "Opening…" : "Open"}
+							</SmallButton>
 						</Buttons>
 					</li>
 				))}
 			</List>
-			{error && <ErrorText role="alert">✕ {error}</ErrorText>}
+			{error && <ErrorText role="alert">{error}</ErrorText>}
 		</Section>
 	);
 };
 
 const Section = styled.section`
-  margin-bottom: 1.5rem;
-`;
-
-const Label = styled.div`
-  margin-bottom: 0.25rem;
-  color: ${({ theme }) => theme.colors.text[300]};
+  margin-bottom: 2.25rem;
 `;
 
 const List = styled.ul`
-  margin: 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 
   li {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 1rem;
+    align-items: center;
+    gap: 0.35rem 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid ${({ theme }) => theme.colors.border};
   }
 `;
 
 const Code = styled.span`
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
+  color: ${({ theme }) => theme.colors.text[100]};
+  font-family: ${MONO};
+  font-weight: 500;
 `;
 
-const Muted = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]};
-`;
-
-const Buttons = styled.span`
-  display: flex;
-  gap: 1rem;
-  margin-left: auto;
-
-  button {
-    color: ${({ theme }) => theme.colors.text[200]};
-  }
-
-  button.primary {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-
-  button:disabled {
-    opacity: 0.5;
-  }
+const Detail = styled.span`
+  color: ${({ theme }) => theme.colors.text[200]};
 `;
 
 const ErrorText = styled.p`
-  margin: 0.25rem 0 0;
+  margin-top: 0.6rem;
   color: ${({ theme }) => theme.colors.danger};
 `;

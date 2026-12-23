@@ -1,5 +1,15 @@
 import styled from "styled-components";
 import type { KeyStatus } from "@/lib/room-keys";
+import {
+	Buttons,
+	Footer,
+	Label,
+	Note,
+	Panel,
+	Row,
+	SmallButton,
+	Value,
+} from "./panel-styles";
 
 type Props = {
 	/** The member whose key is being checked; null to show only ours. */
@@ -34,7 +44,7 @@ export const KeysPanel = ({
 }: Props) => (
 	<Panel aria-label="Verify keys">
 		<Row>
-			<Label>your key</Label>
+			<Label>Your key</Label>
 			<Value>{myFingerprint}</Value>
 		</Row>
 		{member && (
@@ -45,14 +55,14 @@ export const KeysPanel = ({
 						{fingerprint}
 					</Value>
 				) : (
-					<Note>no key yet: they haven't published one</Note>
+					<Note>No key yet: they haven't published one.</Note>
 				)}
 				<Status $status={status}>
 					{status === "verified"
-						? "✓ verified"
+						? "✓ Verified"
 						: status === "changed"
-							? "! key changed"
-							: "unverified"}
+							? "Key changed"
+							: "Unverified"}
 				</Status>
 			</Row>
 		)}
@@ -67,72 +77,31 @@ export const KeysPanel = ({
 		<Footer>
 			<Note>
 				{member
-					? `Ask ${member.username} to read out "your key" from their screen, over a call or in person. Mark them verified only if it matches the digits above.`
+					? `Ask ${member.username} to read out "Your key" from their screen, over a call or in person. Mark them verified only if it matches the digits above.`
 					: "Pick a member to compare keys with them. Your fingerprint changes when you reload this page, unless this browser remembers the room."}
 			</Note>
 			<Buttons>
 				{member && fingerprint && status !== "verified" && (
-					<button
+					<SmallButton
 						type="button"
-						className="primary"
+						$tone="primary"
 						onClick={() => onVerify(fingerprint)}
 					>
-						{status === "changed" ? "verify new key" : "mark verified"}
-					</button>
+						{status === "changed" ? "Verify new key" : "Mark verified"}
+					</SmallButton>
 				)}
 				{member && status !== "unverified" && (
-					<button type="button" onClick={onUnverify}>
-						unverify
-					</button>
+					<SmallButton type="button" onClick={onUnverify}>
+						Unverify
+					</SmallButton>
 				)}
-				<button type="button" onClick={onClose}>
-					close
-				</button>
+				<SmallButton type="button" onClick={onClose}>
+					Close
+				</SmallButton>
 			</Buttons>
 		</Footer>
 	</Panel>
 );
-
-const Panel = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 3px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
-`;
-
-const Row = styled.div`
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0.8rem;
-
-  @media (max-width: 600px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    & > :first-child {
-      grid-column: 1 / -1;
-    }
-  }
-`;
-
-const Label = styled.span`
-  overflow: hidden;
-  color: ${({ theme }) => theme.colors.text[300]};
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const Value = styled.code<{ $tone?: "warning" }>`
-  overflow-wrap: anywhere;
-  color: ${({ theme, $tone }) =>
-		$tone === "warning" ? theme.colors.warning : theme.colors.primary};
-  font-weight: 700;
-  letter-spacing: 0.04em;
-`;
 
 const Status = styled.span<{ $status: KeyStatus }>`
   color: ${({ theme, $status }) =>
@@ -141,40 +110,11 @@ const Status = styled.span<{ $status: KeyStatus }>`
 			: $status === "changed"
 				? theme.colors.warning
 				: theme.colors.text[300]};
+  font-weight: 500;
   white-space: nowrap;
 `;
 
 const Warning = styled.p`
-  margin: 0;
+  max-width: 42rem;
   color: ${({ theme }) => theme.colors.warning};
-`;
-
-const Footer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-`;
-
-const Buttons = styled.div`
-  display: flex;
-  gap: 1rem;
-  margin-left: auto;
-
-  button {
-    color: ${({ theme }) => theme.colors.text[200]};
-    white-space: nowrap;
-  }
-
-  button.primary {
-    color: ${({ theme }) => theme.colors.success};
-  }
-
-  button:hover {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`;
-
-const Note = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]};
 `;

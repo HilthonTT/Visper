@@ -25,6 +25,7 @@ interface TerminalProps {
 
 export const Terminal = ({ searchParams, active }: TerminalProps) => {
 	const inputRef = useRef<HTMLInputElement>(null);
+	const scrollRef = useRef<HTMLDivElement>(null);
 	const nextId = useRef(1);
 
 	const { setJoinCode, setSecureCode, setRoomKey } = useUser();
@@ -145,6 +146,14 @@ export const Terminal = ({ searchParams, active }: TerminalProps) => {
 		return () => document.removeEventListener("click", focusInput);
 	}, [active]);
 
+	// The list grows from the bottom, and focusing the input scrolls there too:
+	// on a small screen, still open at the top of the welcome. Offsets are
+	// negative in a column-reverse box.
+	useEffect(() => {
+		const el = scrollRef.current;
+		el?.scrollTo(0, -el.scrollHeight);
+	}, []);
+
 	useEffect(() => {
 		if (searchParams.joinCode) {
 			setJoinCode(searchParams.joinCode);
@@ -160,7 +169,7 @@ export const Terminal = ({ searchParams, active }: TerminalProps) => {
 	]);
 
 	return (
-		<Wrapper data-testid="terminal-wrapper">
+		<Wrapper ref={scrollRef} data-testid="terminal-wrapper">
 			<Filler />
 			{hints.length > 1 && (
 				<Hints>

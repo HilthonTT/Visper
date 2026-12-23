@@ -18,6 +18,9 @@ import {
 	typingNames,
 } from "@/lib/chat-state";
 import { isEncryptedImageUrl, isPlainImageUrl } from "@/lib/room-crypto";
+import { ImageIcon } from "../icons";
+import { Button } from "../pages/page-styles";
+import { MONO } from "../styles/fonts";
 import { FilesPanel } from "./files-panel";
 import { InvitePanel } from "./invite-panel";
 import type { ChatSession } from "./join-form";
@@ -352,9 +355,9 @@ export const ChatView = ({
 		return (
 			<Closed>
 				<p>{state.closed}</p>
-				<button type="button" onClick={onLeft}>
-					back ↵
-				</button>
+				<Button type="button" onClick={onLeft}>
+					Back to rooms
+				</Button>
 			</Closed>
 		);
 	}
@@ -362,13 +365,13 @@ export const ChatView = ({
 	return (
 		<Layout>
 			<Bar>
-				<RoomPill title="join code">#{state.joinCode}</RoomPill>
+				<RoomCode title="join code">#{state.joinCode}</RoomCode>
 				<Conn $state={connection}>
 					{connection === "open"
-						? `● ${state.online.length} online`
+						? `${state.online.length} online`
 						: connection === "reconnecting"
-							? "○ reconnecting…"
-							: "○ connecting…"}
+							? "Reconnecting…"
+							: "Connecting…"}
 				</Conn>
 				<BarSpacer />
 				{searching ? (
@@ -376,7 +379,7 @@ export const ChatView = ({
 						autoFocus
 						type="text"
 						aria-label="search messages"
-						placeholder="search…"
+						placeholder="Search…"
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						onKeyDown={(e) => {
@@ -390,34 +393,34 @@ export const ChatView = ({
 				<BarButton
 					type="button"
 					aria-pressed={searching}
-					aria-label={searching ? "close search" : "search"}
+					aria-label={searching ? "Close search" : "Search"}
 					onClick={() => {
 						setSearching((s) => !s);
 						setQuery("");
 					}}
 				>
-					{searching ? "close" : "search"}
+					{searching ? "Close" : "Search"}
 				</BarButton>
 				<BarButton
 					type="button"
 					aria-pressed={panel?.kind === "invite"}
 					onClick={() => togglePanel({ kind: "invite" })}
 				>
-					invite
+					Invite
 				</BarButton>
 				<BarButton
 					type="button"
 					aria-pressed={panel?.kind === "keys"}
 					onClick={() => togglePanel({ kind: "keys", memberId: null })}
 				>
-					keys
+					Keys
 				</BarButton>
 				<BarButton
 					type="button"
 					aria-pressed={panel?.kind === "files"}
 					onClick={() => togglePanel({ kind: "files" })}
 				>
-					files
+					Files
 				</BarButton>
 				<BarButton
 					type="button"
@@ -425,7 +428,7 @@ export const ChatView = ({
 					aria-pressed={showMembers}
 					onClick={() => setShowMembers((s) => !s)}
 				>
-					members
+					Members
 				</BarButton>
 				<BarButton
 					type="button"
@@ -446,7 +449,7 @@ export const ChatView = ({
 						}
 					}}
 				>
-					{chat.remember ? "forget" : "remember"}
+					{chat.remember ? "Forget" : "Remember"}
 				</BarButton>
 				{isOwner && (
 					<BarButton
@@ -454,11 +457,11 @@ export const ChatView = ({
 						title="replace the join code"
 						onClick={newJoinCode}
 					>
-						new code
+						New code
 					</BarButton>
 				)}
 				<BarButton type="button" $danger onClick={leave}>
-					leave
+					Leave
 				</BarButton>
 				{isOwner && (
 					<BarButton
@@ -467,7 +470,7 @@ export const ChatView = ({
 						title="delete the room for everyone"
 						onClick={deleteRoom}
 					>
-						delete
+						Delete
 					</BarButton>
 				)}
 			</Bar>
@@ -566,7 +569,7 @@ export const ChatView = ({
 				</Messages>
 
 				<Members $open={showMembers} aria-label="Members">
-					<MembersTitle>members</MembersTitle>
+					<MembersTitle>Members</MembersTitle>
 					{[...state.members]
 						.sort(
 							(a, b) =>
@@ -578,7 +581,12 @@ export const ChatView = ({
 								m.id === state.me ? null : chat.crypto.keyStatus(m.id);
 							return (
 								<MemberRow key={m.id} $online={onlineSet.has(m.id)}>
-									<span>{onlineSet.has(m.id) ? "●" : "○"}</span>
+									<Avatar
+										$online={onlineSet.has(m.id)}
+										title={onlineSet.has(m.id) ? "online" : "offline"}
+									>
+										{(Array.from(m.username)[0] ?? "?").toUpperCase()}
+									</Avatar>
 									<MemberButton
 										type="button"
 										title={
@@ -614,7 +622,7 @@ export const ChatView = ({
 											title={`remove ${m.username} from the room`}
 											onClick={() => kick(m)}
 										>
-											kick
+											Kick
 										</KickButton>
 									)}
 								</MemberRow>
@@ -629,32 +637,32 @@ export const ChatView = ({
 				<ModeBar>
 					{mode.kind === "reply" ? (
 						<>
-							replying to{" "}
+							Replying to{" "}
 							<strong>{memberName(state, mode.message.userId)}</strong>
 						</>
 					) : (
-						"editing your message"
+						"Editing your message"
 					)}
 					<button type="button" onClick={cancelMode}>
-						esc cancel
+						Cancel
 					</button>
 				</ModeBar>
 			)}
 			{chat.notice && (
 				<NoticeLine role="status">
-					🔑 {chat.notice}{" "}
+					{chat.notice}
 					<BarButton type="button" onClick={chat.clearNotice}>
-						dismiss
+						Dismiss
 					</BarButton>
 				</NoticeLine>
 			)}
 			{chat.remember && chat.rememberFailed && (
 				<ErrorLine role="alert">
-					✕ This browser won't store the room (private window or blocked site
+					This browser won't store the room (private window or blocked site
 					data): it will be gone after a reload.
 				</ErrorLine>
 			)}
-			{error && <ErrorLine role="alert">✕ {error}</ErrorLine>}
+			{error && <ErrorLine role="alert">{error}</ErrorLine>}
 
 			<Composer
 				onSubmit={(e) => {
@@ -662,7 +670,6 @@ export const ChatView = ({
 					submit();
 				}}
 			>
-				<Prompt>›</Prompt>
 				<Textarea
 					ref={input}
 					rows={1}
@@ -688,13 +695,14 @@ export const ChatView = ({
 				<ComposerButton
 					type="button"
 					disabled={busy}
-					title="send an encrypted image"
+					title="Send an encrypted image"
+					aria-label="Send an encrypted image"
 					onClick={() => file.current?.click()}
 				>
-					img
+					<ImageIcon />
 				</ComposerButton>
 				<ComposerButton type="submit" $primary disabled={busy || !draft.trim()}>
-					{mode.kind === "edit" ? "save" : "send"}
+					{mode.kind === "edit" ? "Save" : "Send"}
 				</ComposerButton>
 			</Composer>
 		</Layout>
@@ -705,36 +713,52 @@ export const ChatView = ({
 const joinDrafts = (first: string, then: string) =>
 	then ? `${first}\n${then}` : first;
 
-const NARROW = "@media (max-width: 800px)";
+const NARROW = "@media (max-width: 860px)";
+const PHONE = "@media (max-width: 640px)";
 
 const Layout = styled.div`
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding-top: 0.6rem;
 `;
 
 const Bar = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.8rem;
-  padding-bottom: 0.5rem;
+  gap: 0.25rem 0.15rem;
+  padding: 0.7rem 0.75rem 0.7rem 1.25rem;
   border-bottom: 1px solid ${({ theme }) => theme.colors.border};
+
+  ${PHONE} {
+    padding: 0.5rem 0.35rem 0.5rem 0.9rem;
+  }
 `;
 
-const RoomPill = styled.span`
-  padding: 0 0.5rem;
-  border-radius: 3px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
-  color: ${({ theme }) => theme.colors.primary};
+const RoomCode = styled.span`
+  margin-right: 0.9rem;
+  color: ${({ theme }) => theme.colors.text[100]};
+  font-family: ${MONO};
+  font-size: 1.05rem;
   font-weight: 700;
 `;
 
 const Conn = styled.span<{ $state: string }>`
-  color: ${({ theme, $state }) =>
-		$state === "open" ? theme.colors.success : theme.colors.warning};
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: ${({ theme }) => theme.colors.text[200]};
+  font-size: 0.9rem;
+
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: ${({ theme, $state }) =>
+			$state === "open" ? theme.colors.success : theme.colors.warning};
+  }
 `;
 
 const BarSpacer = styled.span`
@@ -742,20 +766,30 @@ const BarSpacer = styled.span`
 `;
 
 const Search = styled.input`
-  width: min(11rem, 100%);
-  padding: 0 0.5rem;
+  width: min(12rem, 100%);
+  padding: 0.25rem 0.7rem;
   border: 1px solid ${({ theme }) => theme.colors.primary};
-  border-radius: 3px;
+  border-radius: 8px;
+  font-size: 0.9rem;
 `;
 
 const BarButton = styled.button<{ $danger?: boolean }>`
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
   color: ${({ theme, $danger }) =>
 		$danger ? theme.colors.danger : theme.colors.text[200]};
+  font-size: 0.9rem;
+  font-weight: 500;
 
-  &:hover,
-  &[aria-pressed="true"] {
+  &:hover {
+    background: ${({ theme }) => theme.colors.surfaceAlt};
     color: ${({ theme, $danger }) =>
-			$danger ? theme.colors.danger : theme.colors.primary};
+			$danger ? theme.colors.danger : theme.colors.text[100]};
+  }
+
+  &[aria-pressed="true"] {
+    background: ${({ theme }) => theme.colors.surfaceAlt};
+    color: ${({ theme }) => theme.colors.primary};
   }
 
   &.members-toggle {
@@ -777,41 +811,46 @@ const Messages = styled.div`
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 0.5rem 0;
+  padding: 0.9rem 1.25rem;
+
+  ${PHONE} {
+    padding: 0.6rem 0.9rem;
+  }
 `;
 
 const Hint = styled.div`
-  padding: 0.5rem 0.6rem;
+  padding: 0.5rem 0;
   color: ${({ theme }) => theme.colors.text[300]};
 `;
 
 const Members = styled.aside<{ $open: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.5rem;
   width: 15rem;
   flex: none;
-  padding: 0.5rem 0.25rem 0.5rem 0.9rem;
-  border-left: 1px solid ${({ theme }) => theme.colors.border};
+  padding: 1.1rem 1.25rem 1.1rem 1rem;
   overflow-y: auto;
 
   ${NARROW} {
     display: ${({ $open }) => ($open ? "flex" : "none")};
     width: 11rem;
+    padding-left: 0;
   }
 `;
 
 const MembersTitle = styled.div`
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.2rem;
   color: ${({ theme }) => theme.colors.text[300]};
+  font-size: 0.85rem;
 `;
 
 // The name gives way to the badges: a long name truncates, but ✓, ! and
 // "owner" always stay in view.
 const MemberRow = styled.div<{ $online: boolean }>`
   display: flex;
-  align-items: baseline;
-  gap: 1ch;
+  align-items: center;
+  gap: 0.55rem;
   color: ${({ theme, $online }) =>
 		$online ? theme.colors.text[100] : theme.colors.text[300]};
   white-space: nowrap;
@@ -823,22 +862,45 @@ const MemberRow = styled.div<{ $online: boolean }>`
   &:hover > button.kick {
     opacity: 1;
   }
+`;
 
-  span {
-    color: ${({ theme, $online }) =>
-			$online ? theme.colors.success : theme.colors.text[300]};
+/** A member's initial, with a dot while they are online. */
+const Avatar = styled.span<{ $online: boolean }>`
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.surfaceAlt};
+  color: ${({ theme }) => theme.colors.text[200]};
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    display: ${({ $online }) => ($online ? "block" : "none")};
+    width: 10px;
+    height: 10px;
+    border: 2px solid ${({ theme }) => theme.colors.surface};
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.success};
   }
 `;
 
 const Muted = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]} !important;
+  color: ${({ theme }) => theme.colors.text[300]};
+  font-size: 0.85rem;
 `;
 
 const MemberButton = styled.button`
   min-width: 0;
+  padding: 0;
   overflow: hidden;
   color: inherit;
-  font: inherit;
   text-align: left;
   text-overflow: ellipsis;
 
@@ -851,8 +913,9 @@ const MemberButton = styled.button`
 const KickButton = styled.button`
   flex: none;
   margin-left: auto;
-  padding-right: 0.4rem;
+  padding: 0;
   color: ${({ theme }) => theme.colors.danger};
+  font-size: 0.85rem;
   opacity: 0;
 
   &:focus-visible {
@@ -865,90 +928,108 @@ const KickButton = styled.button`
 `;
 
 const Trust = styled.span<{ $tone: "success" | "warning" }>`
-  color: ${({ theme, $tone }) => theme.colors[$tone]} !important;
+  color: ${({ theme, $tone }) => theme.colors[$tone]};
   font-weight: 700;
 `;
 
 const Typing = styled.div`
-  min-height: 1.4em;
-  color: ${({ theme }) => theme.colors.secondary};
-  font-style: italic;
-  font-size: 0.9em;
+  min-height: 1.6em;
+  padding: 0 1.5rem;
+  color: ${({ theme }) => theme.colors.text[300]};
+  font-size: 0.85rem;
 `;
 
-const ModeBar = styled.div`
+const Line = styled.div`
   display: flex;
+  align-items: center;
   gap: 1rem;
+  padding: 0.15rem 1.5rem 0.4rem;
   color: ${({ theme }) => theme.colors.text[200]};
+  font-size: 0.9rem;
+`;
 
+const ModeBar = styled(Line)`
   strong {
     color: ${({ theme }) => theme.colors.text[100]};
   }
 
   button {
     margin-left: auto;
-    color: ${({ theme }) => theme.colors.text[300]};
+    padding: 0;
+    color: ${({ theme }) => theme.colors.primary};
   }
 `;
 
-const ErrorLine = styled.div`
+const ErrorLine = styled(Line)`
   color: ${({ theme }) => theme.colors.danger};
 `;
 
-const NoticeLine = styled.div`
-  color: ${({ theme }) => theme.colors.text[300]};
-`;
+const NoticeLine = Line;
 
 const Composer = styled.form`
   display: flex;
   align-items: flex-end;
-  gap: 0.6rem;
-  margin: 0.3rem 0 0.6rem;
-  padding: 0.45rem 0.8rem;
-  border: 1px solid ${({ theme }) => theme.colors.primary};
-  border-radius: 8px;
-`;
+  gap: 0.35rem;
+  margin: 0 1.25rem 1.25rem;
+  padding: 0.4rem 0.4rem 0.4rem 1rem;
+  border: 1px solid ${({ theme }) => theme.colors.border};
+  border-radius: 16px;
+  background: ${({ theme }) => theme.colors.surfaceAlt};
+  transition: border-color 120ms ease;
 
-const Prompt = styled.span`
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.primary};
+  }
+
+  ${PHONE} {
+    margin: 0 0.75rem 0.75rem;
+  }
 `;
 
 const Textarea = styled.textarea`
   flex: 1;
   min-width: 0;
   max-height: 8rem;
-  padding: 0;
+  padding: 0.4rem 0;
   border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
   resize: none;
   field-sizing: content;
 `;
 
 const ComposerButton = styled.button<{ $primary?: boolean }>`
+  display: grid;
+  place-items: center;
   flex: none;
-  padding: 0 0.6rem;
-  border-radius: 3px;
+  min-width: 2.4rem;
+  height: 2.4rem;
+  padding: 0 ${({ $primary }) => ($primary ? "1rem" : "0")};
+  border-radius: 11px;
   background: ${({ theme, $primary }) =>
-		$primary ? theme.colors.primary : theme.colors.surfaceAlt};
+		$primary ? theme.colors.primary : "transparent"};
   color: ${({ theme, $primary }) =>
 		$primary ? theme.colors.onPrimary : theme.colors.text[200]};
-  font-weight: 700;
+  font-weight: 600;
+
+  &:hover:not(:disabled) {
+    color: ${({ theme, $primary }) =>
+			$primary ? theme.colors.onPrimary : theme.colors.text[100]};
+  }
 
   &:disabled {
     opacity: 0.5;
+    cursor: not-allowed;
   }
 `;
 
 const Closed = styled.div`
   margin: auto;
-  text-align: center;
+  padding: 2rem;
   color: ${({ theme }) => theme.colors.text[200]};
+  font-size: 1.1rem;
+  text-align: center;
 
   button {
-    margin-top: 0.75rem;
-    color: ${({ theme }) => theme.colors.primary};
+    margin-top: 1.25rem;
+    font-size: 1rem;
   }
 `;

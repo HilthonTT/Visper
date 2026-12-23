@@ -1,10 +1,19 @@
 import { useState } from "react";
-import styled from "styled-components";
 import {
 	formatInviteCode,
 	formatInviteLink,
 	type RoomKey,
 } from "@/lib/room-crypto";
+import {
+	Buttons,
+	Footer,
+	Label,
+	Note,
+	Panel,
+	Row,
+	SmallButton,
+	Value,
+} from "./panel-styles";
 
 type Props = {
 	joinCode: string;
@@ -26,13 +35,13 @@ export const InvitePanel = ({ joinCode, joinUrl, roomKey, onClose }: Props) => {
 	return (
 		<Panel aria-label="Invite people">
 			<Row>
-				<Label>invite code</Label>
+				<Label>Invite code</Label>
 				<Value>{code}</Value>
 				<CopyButton text={code} />
 			</Row>
 			{link && (
 				<Row>
-					<Label>invite link</Label>
+					<Label>Invite link</Label>
 					<Value>{link}</Value>
 					<CopyButton text={link} />
 				</Row>
@@ -42,9 +51,11 @@ export const InvitePanel = ({ joinCode, joinUrl, roomKey, onClose }: Props) => {
 					Both carry the room's key: share them only with people you want in the
 					room.
 				</Note>
-				<button type="button" onClick={onClose}>
-					close
-				</button>
+				<Buttons>
+					<SmallButton type="button" onClick={onClose}>
+						Close
+					</SmallButton>
+				</Buttons>
 			</Footer>
 		</Panel>
 	);
@@ -53,7 +64,7 @@ export const InvitePanel = ({ joinCode, joinUrl, roomKey, onClose }: Props) => {
 const CopyButton = ({ text }: { text: string }) => {
 	const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
 	return (
-		<Copy
+		<SmallButton
 			type="button"
 			onClick={async () => {
 				try {
@@ -65,66 +76,11 @@ const CopyButton = ({ text }: { text: string }) => {
 				window.setTimeout(() => setState("idle"), 1500);
 			}}
 		>
-			{state === "copied" ? "copied ✓" : state === "failed" ? "✕" : "copy"}
-		</Copy>
+			{state === "copied"
+				? "Copied"
+				: state === "failed"
+					? "Couldn't copy"
+					: "Copy"}
+		</SmallButton>
 	);
 };
-
-const Panel = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin-top: 0.5rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 3px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
-`;
-
-const Row = styled.div`
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 0.8rem;
-
-  @media (max-width: 600px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    & > :first-child {
-      grid-column: 1 / -1;
-    }
-  }
-`;
-
-const Label = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]};
-`;
-
-const Value = styled.code`
-  overflow-wrap: anywhere;
-  color: ${({ theme }) => theme.colors.primary};
-  font-weight: 700;
-`;
-
-const Copy = styled.button`
-  color: ${({ theme }) => theme.colors.text[200]};
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`;
-
-const Footer = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-
-  button {
-    color: ${({ theme }) => theme.colors.text[200]};
-  }
-`;
-
-const Note = styled.span`
-  color: ${({ theme }) => theme.colors.text[300]};
-`;

@@ -1,22 +1,23 @@
 import styled from "styled-components";
+import { MONO } from "./fonts";
 
-/** Clickable command pill: runs its command when pressed. */
+/** Clickable command: runs it when pressed. */
 export const Chip = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.05rem 0.6rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 6px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 8px;
   background: ${({ theme }) => theme.colors.surfaceAlt};
   color: ${({ theme }) => theme.colors.primary};
+  font-family: ${MONO};
+  font-size: 0.85rem;
   line-height: 1.6;
   white-space: nowrap;
-  transition: border-color 120ms ease, background-color 120ms ease;
+  transition: background-color 120ms ease;
 
   &:hover {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background: color-mix(in srgb, ${({ theme }) => theme.colors.primary} 10%, ${({ theme }) => theme.colors.surfaceAlt});
+    background: color-mix(in srgb, ${({ theme }) => theme.colors.primary} 18%, ${({ theme }) => theme.colors.surfaceAlt});
   }
 `;
 
@@ -28,15 +29,14 @@ export const ChipRow = styled.div`
 
 export const Kbd = styled.kbd`
   display: inline-block;
-  min-width: 1.6em;
-  padding: 0 0.4rem;
+  min-width: 1.8em;
+  padding: 0.1rem 0.45rem;
   border: 1px solid ${({ theme }) => theme.colors.border};
   border-bottom-width: 2px;
-  border-radius: 5px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
+  border-radius: 6px;
   color: ${({ theme }) => theme.colors.text[100]};
-  font-family: inherit;
-  font-size: 0.85em;
+  font-family: ${MONO};
+  font-size: 0.75rem;
   line-height: 1.5;
   text-align: center;
 `;
@@ -58,19 +58,9 @@ export const Strong = styled.span`
   font-weight: 700;
 `;
 
-/** Small uppercase label above a group of output. */
+/** Heading above a group of output. */
 export const SectionLabel = styled.div`
-  margin-bottom: 0.4rem;
-  color: ${({ theme }) => theme.colors.text[300]};
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-`;
-
-export const Panel = styled.div`
-  padding: 0.9rem 1.1rem;
-  border: 1px solid ${({ theme }) => theme.colors.border};
-  border-radius: 10px;
-  background: ${({ theme }) => theme.colors.surfaceAlt};
+  margin-bottom: 0.6rem;
+  color: ${({ theme }) => theme.colors.text[100]};
+  font-weight: 600;
 `;

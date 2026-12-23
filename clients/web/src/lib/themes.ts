@@ -9,11 +9,11 @@ const themes: Themes = {
 		id: "T_000",
 		name: "visper",
 		colors: {
-			body: "#15131f",
-			surface: "#1a1827",
-			surfaceAlt: "#221f33",
-			border: "#34314a",
-			scrollHandle: "#34314a",
+			body: "#0f0d17",
+			surface: "#171422",
+			surfaceAlt: "#211d30",
+			border: "#322d47",
+			scrollHandle: "#322d47",
 			scrollHandleHover: "#46425f",
 			primary: "#a78bfa",
 			onPrimary: "#13111c",
@@ -55,22 +55,22 @@ const themes: Themes = {
 		id: "T_002",
 		name: "light",
 		colors: {
-			body: "#e9edf2",
+			body: "#ece8f5",
 			surface: "#ffffff",
-			surfaceAlt: "#f4f6f9",
-			border: "#dbe1e8",
-			scrollHandle: "#cfd6de",
-			scrollHandleHover: "#b6bfc9",
-			primary: "#047857",
+			surfaceAlt: "#f4f1fa",
+			border: "#dcd5ea",
+			scrollHandle: "#d0c8e2",
+			scrollHandleHover: "#b9aed3",
+			primary: "#6b3fd4",
 			onPrimary: "#ffffff",
-			secondary: "#ad510b",
-			success: "#167b3c",
-			warning: "#985e0a",
-			danger: "#cf2627",
+			secondary: "#b3246b",
+			success: "#14733a",
+			warning: "#8f5809",
+			danger: "#c42122",
 			text: {
-				100: "#1f2933",
-				200: "#52606d",
-				300: "#606d7a",
+				100: "#1e1830",
+				200: "#544b6b",
+				300: "#665c7f",
 			},
 		},
 	},
@@ -172,7 +172,7 @@ export default themes;
 
 export const themeNames = Object.keys(themes);
 
-/** Matches the CLI's default palette. */
+/** The CLI's default palette, on a darker backdrop. */
 export const DEFAULT_THEME_NAME = "visper";
 
 /** Look up a theme by name, returning `undefined` for unknown names. */
