@@ -54,6 +54,16 @@ func TestPlaceOverlay(t *testing.T) {
 			want: "..........\n..........\n........xy",
 		},
 		{
+			name: "taller fg keeps its top",
+			x:    2, y: 0, fg: "1\n2\n3\n4\n5",
+			want: "..1.......\n..2.......\n..3.......",
+		},
+		{
+			name: "wider fg is cut to bg",
+			x:    3, y: 1, fg: strings.Repeat("#", 14),
+			want: "..........\n##########\n..........",
+		},
+		{
 			name: "fg larger than bg",
 			x:    0, y: 0, fg: strings.Repeat("#", 12) + "\n#\n#\n#",
 			want: strings.Repeat("#", 12) + "\n#\n#\n#",

@@ -13,8 +13,6 @@ import (
 	"strings"
 
 	charmansi "github.com/charmbracelet/x/ansi"
-	ansi "github.com/muesli/reflow/ansi"
-	"github.com/muesli/reflow/truncate"
 	"github.com/muesli/termenv"
 )
 
@@ -71,9 +69,10 @@ func PlaceOverlay(x, y int, fg, bg string, opts ...WhitespaceOption) string {
 		// FIXME: return fg or bg?
 		return fg
 	}
-	// TODO: allow placement outside of the bg box?
-	x = clamp(x, 0, bgWidth-fgWidth)
-	y = clamp(y, 0, bgHeight-fgHeight)
+	// An fg taller (or wider) than bg keeps its top left corner in view and is
+	// cut at the other edges, so the result is never larger than bg.
+	x = clamp(x, 0, max(bgWidth-fgWidth, 0))
+	y = clamp(y, 0, max(bgHeight-fgHeight, 0))
 
 	ws := &whitespace{}
 	for _, opt := range opts {
@@ -90,10 +89,12 @@ func PlaceOverlay(x, y int, fg, bg string, opts ...WhitespaceOption) string {
 			continue
 		}
 
+		// One width function throughout: mixing two that disagree on emoji
+		// shifts everything to the right of fg.
 		pos := 0
 		if x > 0 {
-			left := truncate.String(bgLine, uint(x))
-			pos = ansi.PrintableRuneWidth(left)
+			left := charmansi.Truncate(bgLine, x, "")
+			pos = charmansi.StringWidth(left)
 			b.WriteString(left)
 			if pos < x {
 				b.WriteString(ws.render(x - pos))
@@ -102,14 +103,17 @@ func PlaceOverlay(x, y int, fg, bg string, opts ...WhitespaceOption) string {
 		}
 
 		fgLine := fgLines[i-y]
+		if fgWidth > bgWidth {
+			fgLine = charmansi.Truncate(fgLine, bgWidth, "")
+		}
 		b.WriteString(fgLine)
-		pos += ansi.PrintableRuneWidth(fgLine)
+		pos += charmansi.StringWidth(fgLine)
 
 		right := charmansi.TruncateLeft(bgLine, pos, "")
-		bgWidth = ansi.PrintableRuneWidth(bgLine)
-		rightWidth := ansi.PrintableRuneWidth(right)
-		if rightWidth <= bgWidth-pos {
-			b.WriteString(ws.render(bgWidth - rightWidth - pos))
+		lineWidth := charmansi.StringWidth(bgLine)
+		rightWidth := charmansi.StringWidth(right)
+		if rightWidth <= lineWidth-pos {
+			b.WriteString(ws.render(lineWidth - rightWidth - pos))
 		}
 
 		b.WriteString(right)
