@@ -54,6 +54,22 @@ pick the companion shown beside the chat, and `?` lists every shortcut.
 
 ![Menu palette, FAQ, settings and help](../assets/demos/tour.gif)
 
+## Screenshots
+
+| New room | Chat |
+| --- | --- |
+| ![New room page](../assets/screenshots/tui-new-room.png) | ![Chat in a room](../assets/screenshots/tui-chat.png) |
+
+| Invite | Menu |
+| --- | --- |
+| ![Invite code and QR code](../assets/screenshots/tui-invite.png) | ![Menu palette](../assets/screenshots/tui-menu.png) |
+
+| Settings | FAQ |
+| --- | --- |
+| ![Settings page](../assets/screenshots/tui-settings.png) | ![FAQ page](../assets/screenshots/tui-faq.png) |
+
+![Help overlay with every shortcut](../assets/screenshots/tui-help.png)
+
 ## Web client
 
 The same features in the browser ([clients/web](../../clients/web)), recorded with
@@ -86,6 +102,7 @@ to install it.
 docker compose --profile app up -d --build   # full stack; first run pulls the Ollama model
 bash docs/demos/record.sh                    # every tape -> docs/assets/demos/*.gif
 bash docs/demos/record.sh chat file-share    # just these
+bash docs/demos/record.sh screenshots        # just docs/assets/screenshots/tui-*.png
 ```
 
 The other person in the chat demos is

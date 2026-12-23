@@ -12,9 +12,11 @@ More (reactions, replies, search, the terminal): [docs/demos](../../docs/demos/R
 
 ## Screenshots
 
-The layout follows the CLI's TUI: a header with the logo, page tabs and API status, the page in the middle, the companion on the right (wide screens, toggle with `alt+w`), and a footer with key hints.
+A sidebar holds the pages, the companion (wide screens, toggle with `alt+w`) and the API status, next to one panel with the page and a line of key hints. The sidebar shrinks to icons on medium screens and becomes a tab bar on phones. The CLI has the same pages and shortcuts.
 
-![Terminal page with the companion panel](../../docs/assets/screenshots/web-terminal.png)
+![Terminal page with the welcome](../../docs/assets/screenshots/web-terminal.png)
+
+![Chat page: join a room or start one](../../docs/assets/screenshots/web-chat.png)
 
 | `help`: every command is clickable | Join room: send an invite to your CLI |
 | --- | --- |

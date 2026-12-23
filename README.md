@@ -43,9 +43,8 @@ and the web client's limits, is in
 More demos (QR invites, editing, image sharing, key verification, AI rewrite):
 **[docs/demos](docs/demos/README.md)**.
 
-The web client mirrors the TUI's layout (header tabs, footer key hints and
-the companion panel) and joins rooms right in the browser, with the same
-end-to-end encryption ([more demos](docs/demos/README.md#web-client),
+The web client has the same pages, shortcuts and companion as the TUI, and
+joins rooms right in the browser with the same end-to-end encryption ([more demos](docs/demos/README.md#web-client),
 [screenshots](clients/web/README.md#screenshots)):
 
 ![Joining a Visper room in the browser and chatting](docs/assets/demos/web-chat.gif)
