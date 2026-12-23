@@ -61,7 +61,7 @@ func decodeRecordBody(body []byte) (*Message, error) {
 
 	var key []byte
 	if keySize > 0 {
-		key = body[recordHeaderLen : recordHeaderLen+keySize]
+		key = body[recordHeaderLen : recordHeaderLen+keySize] //nolint:gosec // G602: keySize is checked against len(body) above
 	}
 
 	return &Message{

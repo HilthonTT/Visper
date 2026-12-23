@@ -91,7 +91,7 @@ func (lb *LoadBalancer) checkAll(ctx context.Context) {
 // probe reports whether the backend answers its health endpoint with a
 // non-5xx status.
 func (lb *LoadBalancer) probe(ctx context.Context, u *url.URL, path string) bool {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.JoinPath(path).String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.JoinPath(path).String(), nil) //nolint:gosec // G125: the path comes from the operator's proxy config, not from a request
 	if err != nil {
 		return false
 	}

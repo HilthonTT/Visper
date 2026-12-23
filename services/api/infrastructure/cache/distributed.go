@@ -139,8 +139,8 @@ func (dc *DistributedCache) Flush(ctx context.Context) error {
 	// Flush Redis keys with our prefix
 	iter := dc.redis.Scan(ctx, 0, dc.keyPrefix+"*", 100).Iterator()
 
-	for iter.Next(ctx) {
-		if err := dc.redis.Del(ctx, iter.Val()).Err(); err != nil {
+	for key := range iter.Vals(ctx) {
+		if err := dc.redis.Del(ctx, key).Err(); err != nil {
 			return err
 		}
 	}

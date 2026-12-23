@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Source of .github/assets/social-preview.png (1280x640). To rebuild it, from the
+  repository root (needs network access for the web client's fonts):
+
+    chrome --headless --hide-scrollbars --disable-lcd-text --window-size=1280,640 \
+      --virtual-time-budget=8000 \
+      --screenshot="$PWD/.github/assets/social-preview.png" \
+      "file://$PWD/.github/assets/src/social-preview.html"
+-->
+<html lang="en">
+<meta charset="utf-8">
+<title>Visper social preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=JetBrains+Mono:wght@500&display=block">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body {
+    position: relative; width: 1280px; height: 640px; overflow: hidden;
+    background: #13111c; color: #f4f2fb;
+    font-family: "Bricolage Grotesque", sans-serif;
+  }
+  .copy { position: absolute; left: 72px; top: 50%; transform: translateY(-50%); }
+  h1 { font-size: 168px; font-weight: 700; line-height: 1; letter-spacing: -0.055em; margin-left: -8px; }
+  p { margin-top: 28px; font-size: 50px; font-weight: 500; line-height: 1.14; letter-spacing: -0.02em; }
+  .facts { margin-top: 38px; font: 500 23px/1.5 "JetBrains Mono", monospace; color: #a9a3c2; }
+  svg { position: absolute; left: 0; top: 0; }
+  #cipher text { font: 500 19px "JetBrains Mono", monospace; fill: #7f5fe0; }
+</style>
+<div class="copy">
+  <h1>visper</h1>
+  <p>Encrypted chat rooms<br>that forget.</p>
+  <div class="facts">No accounts. Self-hosted.<br>In your terminal or browser.</div>
+</div>
+<!-- The mark from logo.svg, enlarged; its body is filled with ciphertext. -->
+<svg width="1280" height="640" viewBox="0 0 1280 640" aria-hidden="true">
+  <defs>
+    <clipPath id="body"><path transform="translate(574 -38.4) scale(5.6)" d="M10 22H41L64 74.3L69.4 62H100.4L81 106H47Z"/></clipPath>
+  </defs>
+  <g transform="translate(574 -38.4) scale(5.6)">
+    <path d="M10 22H41L64 74.3L69.4 62H100.4L81 106H47Z" fill="#A78BFA"/>
+    <path d="M78.2 42H109.2L103.9 54H72.9ZM83.9 29H114.9L112.3 35H81.3ZM87 22H118L116.9 24.5H85.9Z" fill="#F472B6"/>
+  </g>
+  <g id="cipher" clip-path="url(#body)"></g>
+</svg>
+<script>
+  // Fixed seed, so every build draws the same ciphertext.
+  let seed = 20;
+  const next = () => (seed = (seed * 48271) % 2147483647);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  for (let y = 104; y < 570; y += 27) {
+    const row = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    row.setAttribute("x", 626);
+    row.setAttribute("y", y);
+    row.textContent = Array.from({ length: 52 }, () => alphabet[next() % 64]).join("");
+    document.getElementById("cipher").append(row);
+  }
+</script>
+</html>
