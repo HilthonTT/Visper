@@ -47,8 +47,11 @@ try {
 	let page = await newPage(desktop);
 	await shot(page, "web-terminal");
 	await run(page, "help");
+	await page.mouse.move(0, 0); // nothing hovered
+	await pause(page, 300);
 	await shot(page, "web-help");
 	for (const [tab, name] of [
+		["Chat", "web-chat"],
 		["Join room", "web-join"],
 		["Settings", "web-settings"],
 		["FAQ", "web-faq"],
@@ -82,12 +85,17 @@ try {
 			.getByLabel("Members")
 			.locator('button[title^="compare keys with"]');
 		await member.waitFor({ timeout: 20_000 });
-		await pause(page, 1500); // the members' key cards
+		// The bot greets, and answers one message.
+		await page.getByRole("article").first().waitFor({ timeout: 20_000 });
+		await page.getByLabel("message", { exact: true }).fill("is this really encrypted?");
+		await page.keyboard.press("Enter");
+		await page.getByRole("article").nth(2).waitFor({ timeout: 20_000 });
 		await member.click();
 		await page
 			.getByLabel("Verify keys")
 			.getByRole("button", { name: "mark verified" })
 			.click();
+		await page.mouse.move(0, 0);
 		await pause(page, 600);
 		await shot(page, "web-keys");
 		await page.context().close();

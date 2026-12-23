@@ -27,6 +27,6 @@ Ctrl+A
 # The first rewrite of a session asks before the draft leaves unencrypted.
 Sleep 2.5s
 Type "y"
-Sleep 12s
+Sleep 15s
 Enter
 Sleep 2.5s
