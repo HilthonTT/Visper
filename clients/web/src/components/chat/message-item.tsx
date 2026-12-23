@@ -191,6 +191,18 @@ const Item = styled.article<{ $own: boolean }>`
     visibility: visible;
   }
 
+  /* Over the top right corner, so they take no room while hidden. */
+  @media (hover: hover) {
+    .actions {
+      position: absolute;
+      top: 0.35rem;
+      right: 0.6rem;
+      margin: 0;
+      padding-left: 0.75rem;
+      background: ${({ theme }) => theme.colors.surfaceAlt};
+    }
+  }
+
   /* No hover on touch screens: always show the actions. */
   @media (hover: none) {
     .actions {

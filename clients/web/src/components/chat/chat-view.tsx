@@ -29,6 +29,12 @@ type Mode =
 	| { kind: "reply"; message: ChatMessage }
 	| { kind: "edit"; message: ChatMessage };
 
+type Panel =
+	| { kind: "invite" }
+	| { kind: "files" }
+	/** The member whose key fingerprint is shown; null for only ours. */
+	| { kind: "keys"; memberId: string | null };
+
 // Leaves room for the signed, encrypted envelope under the API's 4000.
 const MAX_MESSAGE_LENGTH = 2500;
 
@@ -53,20 +59,33 @@ export const ChatView = ({
 	const [query, setQuery] = useState("");
 	const [searching, setSearching] = useState(false);
 	const [showMembers, setShowMembers] = useState(false);
-	// A room you just created is empty: start with what to share.
-	const [showInvite, setShowInvite] = useState(Boolean(session.created));
-	// The member whose key fingerprint is shown: null for only ours,
-	// undefined when the keys panel is closed.
-	const [keysFor, setKeysFor] = useState<string | null | undefined>();
-	const [showFiles, setShowFiles] = useState(false);
+	// One panel at a time, so the messages keep their room. A room you just
+	// created is empty: start with what to share.
+	const [panel, setPanel] = useState<Panel | null>(
+		session.created ? { kind: "invite" } : null,
+	);
+	const closePanel = () => setPanel(null);
+	const togglePanel = (next: Panel) =>
+		setPanel((p) => (p?.kind === next.kind ? null : next));
+	const keysFor = panel?.kind === "keys" ? panel.memberId : undefined;
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [now, setNow] = useState(() => Date.now());
 
 	const list = useRef<HTMLDivElement>(null);
+	const listContent = useRef<HTMLDivElement>(null);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const file = useRef<HTMLInputElement>(null);
 	const stick = useRef(true);
+	const listHeight = useRef(0);
+	// The draft set aside while a message is being edited.
+	const stash = useRef("");
+	// For callbacks that must stay the same between renders: a new one would
+	// re-render every message.
+	const composer = useRef({ draft, mode });
+	useLayoutEffect(() => {
+		composer.current = { draft, mode };
+	}, [draft, mode]);
 
 	// Re-render the typing line as entries expire.
 	useEffect(() => {
@@ -94,6 +113,25 @@ export const ChatView = ({
 		}
 	}, [visible]);
 
+	// The same when the list or something in it changes size: a panel opens,
+	// the window shrinks, an image loads.
+	const closed = Boolean(state.closed);
+	useEffect(() => {
+		const el = list.current;
+		if (closed || !el || !listContent.current) {
+			return;
+		}
+		const observer = new ResizeObserver(() => {
+			listHeight.current = el.clientHeight;
+			if (stick.current) {
+				el.scrollTop = el.scrollHeight;
+			}
+		});
+		observer.observe(el);
+		observer.observe(listContent.current);
+		return () => observer.disconnect();
+	}, [closed]);
+
 	const fail = useCallback((e: unknown) => {
 		setError(e instanceof Error ? e.message : "Something went wrong.");
 	}, []);
@@ -103,23 +141,40 @@ export const ChatView = ({
 		if (!text || busy) {
 			return;
 		}
+		const sent = mode;
 		setBusy(true);
 		setError("");
+		// Clear the composer now, so what is typed while this is sent is kept.
+		setDraft(sent.kind === "edit" ? stash.current : "");
+		stash.current = "";
+		setMode({ kind: "new" });
 		try {
-			if (mode.kind === "edit") {
-				await chat.edit(mode.message.id, text);
+			if (sent.kind === "edit") {
+				await chat.edit(sent.message.id, text);
 			} else {
+				stick.current = true;
 				await chat.send(
 					text,
-					mode.kind === "reply" ? mode.message.id : undefined,
+					sent.kind === "reply" ? sent.message.id : undefined,
 				);
 				setMood("cute message ♡");
 			}
-			setDraft("");
-			setMode({ kind: "new" });
-			stick.current = true;
 		} catch (e) {
 			fail(e);
+			// Put the text back, along with anything typed since.
+			const since = composer.current;
+			if (since.mode.kind === "edit") {
+				stash.current = joinDrafts(text, stash.current);
+			} else if (sent.kind === "edit") {
+				stash.current = since.draft;
+				setDraft(text);
+				setMode(sent);
+			} else {
+				setDraft(joinDrafts(text, since.draft));
+				if (since.mode.kind === "new") {
+					setMode(sent);
+				}
+			}
 		} finally {
 			setBusy(false);
 			input.current?.focus();
@@ -127,11 +182,18 @@ export const ChatView = ({
 	};
 
 	const onReply = useCallback((message: ChatMessage) => {
+		if (composer.current.mode.kind === "edit") {
+			setDraft(stash.current); // not the text of the message being edited
+			stash.current = "";
+		}
 		setMode({ kind: "reply", message });
 		input.current?.focus();
 	}, []);
 
 	const onEdit = useCallback((message: ChatMessage) => {
+		if (composer.current.mode.kind !== "edit") {
+			stash.current = composer.current.draft;
+		}
 		setMode({ kind: "edit", message });
 		setDraft(message.content);
 		input.current?.focus();
@@ -155,6 +217,7 @@ export const ChatView = ({
 
 	const onJumpTo = useCallback((id: string) => {
 		setSearching(false);
+		stick.current = false;
 		requestAnimationFrame(() => {
 			const el = document.getElementById(`msg-${id}`);
 			el?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -165,12 +228,16 @@ export const ChatView = ({
 
 	const cancelMode = () => {
 		if (mode.kind === "edit") {
-			setDraft("");
+			setDraft(stash.current);
+			stash.current = "";
 		}
 		setMode({ kind: "new" });
 	};
 
 	const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+		if (e.nativeEvent.isComposing) {
+			return; // enter and esc belong to the input method (Japanese, Chinese…)
+		}
 		if (e.key === "Enter" && !e.shiftKey) {
 			e.preventDefault();
 			submit();
@@ -256,7 +323,7 @@ export const ChatView = ({
 		setError("");
 		try {
 			await chat.newJoinCode();
-			setShowInvite(true);
+			setPanel({ kind: "invite" });
 		} catch (e) {
 			fail(e);
 		}
@@ -274,7 +341,7 @@ export const ChatView = ({
 		try {
 			await chat.kick(member.id);
 			if (keysFor === member.id) {
-				setKeysFor(undefined);
+				closePanel();
 			}
 		} catch (e) {
 			fail(e);
@@ -307,6 +374,7 @@ export const ChatView = ({
 				{searching ? (
 					<Search
 						autoFocus
+						type="text"
 						aria-label="search messages"
 						placeholder="search…"
 						value={query}
@@ -322,33 +390,32 @@ export const ChatView = ({
 				<BarButton
 					type="button"
 					aria-pressed={searching}
+					aria-label={searching ? "close search" : "search"}
 					onClick={() => {
 						setSearching((s) => !s);
 						setQuery("");
 					}}
 				>
-					{searching ? "close search" : "search"}
+					{searching ? "close" : "search"}
 				</BarButton>
 				<BarButton
 					type="button"
-					aria-pressed={showInvite}
-					onClick={() => setShowInvite((s) => !s)}
+					aria-pressed={panel?.kind === "invite"}
+					onClick={() => togglePanel({ kind: "invite" })}
 				>
 					invite
 				</BarButton>
 				<BarButton
 					type="button"
-					aria-pressed={keysFor !== undefined}
-					onClick={() =>
-						setKeysFor((k) => (k === undefined ? null : undefined))
-					}
+					aria-pressed={panel?.kind === "keys"}
+					onClick={() => togglePanel({ kind: "keys", memberId: null })}
 				>
 					keys
 				</BarButton>
 				<BarButton
 					type="button"
-					aria-pressed={showFiles}
-					onClick={() => setShowFiles((s) => !s)}
+					aria-pressed={panel?.kind === "files"}
+					onClick={() => togglePanel({ kind: "files" })}
 				>
 					files
 				</BarButton>
@@ -404,21 +471,21 @@ export const ChatView = ({
 					</BarButton>
 				)}
 			</Bar>
-			{showFiles && (
+			{panel?.kind === "files" && (
 				<FilesPanel
 					state={state}
 					list={chat.listFiles}
 					remove={chat.deleteFile}
 					onJumpTo={onJumpTo}
-					onClose={() => setShowFiles(false)}
+					onClose={closePanel}
 				/>
 			)}
-			{showInvite && (
+			{panel?.kind === "invite" && (
 				<InvitePanel
 					joinCode={state.joinCode}
 					joinUrl={session.room.qr_code_url}
 					roomKey={chat.inviteKey}
-					onClose={() => setShowInvite(false)}
+					onClose={closePanel}
 				/>
 			)}
 			{keysFor !== undefined && (
@@ -447,7 +514,7 @@ export const ChatView = ({
 						}
 					}}
 					onUnverify={() => keysFor && chat.unverifyMember(keysFor)}
-					onClose={() => setKeysFor(undefined)}
+					onClose={closePanel}
 				/>
 			)}
 
@@ -458,39 +525,44 @@ export const ChatView = ({
 					aria-live="polite"
 					onScroll={(e) => {
 						const el = e.currentTarget;
+						if (el.clientHeight !== listHeight.current) {
+							return; // resized, not scrolled: the observer comes next
+						}
 						stick.current =
 							el.scrollHeight - el.scrollTop - el.clientHeight < 40;
 					}}
 				>
-					{searching && query.trim() && (
-						<Hint>
-							{visible.length} result{visible.length === 1 ? "" : "s"} in the{" "}
-							{state.messages.length} loaded messages
-						</Hint>
-					)}
-					{state.messages.length === 0 && (
-						<Hint>
-							No messages yet. Messages are encrypted before they leave this
-							page.
-						</Hint>
-					)}
-					{visible.map((m) => (
-						<MessageItem
-							key={m.id}
-							message={m}
-							me={state.me}
-							crypto={chat.crypto}
-							replyTo={
-								m.replyToId ? (byId.get(m.replyToId) ?? null) : undefined
-							}
-							seenBy={seen.get(m.id)}
-							onReply={onReply}
-							onEdit={onEdit}
-							onDelete={onDelete}
-							onReact={onReact}
-							onJumpTo={onJumpTo}
-						/>
-					))}
+					<div ref={listContent}>
+						{searching && query.trim() && (
+							<Hint>
+								{visible.length} result{visible.length === 1 ? "" : "s"} in the{" "}
+								{state.messages.length} loaded messages
+							</Hint>
+						)}
+						{state.messages.length === 0 && (
+							<Hint>
+								No messages yet. Messages are encrypted before they leave this
+								page.
+							</Hint>
+						)}
+						{visible.map((m) => (
+							<MessageItem
+								key={m.id}
+								message={m}
+								me={state.me}
+								crypto={chat.crypto}
+								replyTo={
+									m.replyToId ? (byId.get(m.replyToId) ?? null) : undefined
+								}
+								seenBy={seen.get(m.id)}
+								onReply={onReply}
+								onEdit={onEdit}
+								onDelete={onDelete}
+								onReact={onReact}
+								onJumpTo={onJumpTo}
+							/>
+						))}
+					</div>
 				</Messages>
 
 				<Members $open={showMembers} aria-label="Members">
@@ -514,7 +586,12 @@ export const ChatView = ({
 												? "show your key"
 												: `compare keys with ${m.username}`
 										}
-										onClick={() => setKeysFor(m.id === state.me ? null : m.id)}
+										onClick={() =>
+											setPanel({
+												kind: "keys",
+												memberId: m.id === state.me ? null : m.id,
+											})
+										}
 									>
 										{m.username}
 									</MemberButton>
@@ -624,6 +701,10 @@ export const ChatView = ({
 	);
 };
 
+/** Unsent text followed by what was typed after it. */
+const joinDrafts = (first: string, then: string) =>
+	then ? `${first}\n${then}` : first;
+
 const NARROW = "@media (max-width: 800px)";
 
 const Layout = styled.div`
@@ -661,7 +742,7 @@ const BarSpacer = styled.span`
 `;
 
 const Search = styled.input`
-  width: min(14rem, 100%);
+  width: min(11rem, 100%);
   padding: 0 0.5rem;
   border: 1px solid ${({ theme }) => theme.colors.primary};
   border-radius: 3px;
